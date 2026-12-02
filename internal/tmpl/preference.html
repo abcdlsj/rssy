@@ -93,6 +93,19 @@
         </div>
       </section>
 
+      <section class="sect" id="reader-api">
+        <h2>Reader API (FreshRSS)</h2>
+        <p class="hint">Connect native RSS apps like NetNewsWire, Reeder Classic, or Unread using the FreshRSS account type.</p>
+        <div class="frm">
+          <span class="k">API URL</span>
+          <div class="v"><code>{{if .SiteURL}}{{.SiteURL}}{{end}}/api/greader.php</code></div>
+          <span class="k">Username</span>
+          <div class="v"><code>{{.Email}}</code></div>
+          <label class="k" for="greader_password">API password</label>
+          <div class="v"><input class="input secret" type="password" id="greader_password" name="greader_password" value="{{.Preference.GReaderPassword}}" placeholder="Set a password to enable API" /><button type="button" class="reveal" data-reveal="greader_password" hidden>show</button></div>
+        </div>
+      </section>
+
       {{if .IsAdmin}}
       <section class="sect" id="openai">
         <h2>OpenAI <span class="admin">ADMIN</span></h2>

@@ -62,6 +62,8 @@ func ServerRouter() *gin.Engine {
 	r.GET("/app.css", serveAsset("app.css", "text/css; charset=utf-8"))
 	r.GET("/app.js", serveAsset("app.js", "application/javascript; charset=utf-8"))
 
+	registerGReaderRoutes(r)
+
 	r.GET("/", checklogin, func(c *gin.Context) {
 		email := c.GetString("email")
 
@@ -742,6 +744,7 @@ func ServerRouter() *gin.Engine {
 
 		c.HTML(http.StatusOK, "preference.html", gin.H{
 			"SiteURL":    SiteURL,
+			"Email":      email,
 			"Preference": pref,
 			"IsAdmin":    isAdminUser(email),
 			"Categories": categories,
@@ -871,6 +874,7 @@ func ServerRouter() *gin.Engine {
 			pref.EnableAISummary = c.PostForm("enable_ai_summary") == "on"
 			pref.AISummaryTime = c.PostForm("ai_summary_time")
 			pref.AISummaryPrompt = c.PostForm("ai_summary_prompt")
+			pref.GReaderPassword = strings.TrimSpace(c.PostForm("greader_password"))
 
 			// Admin-only settings
 			if isAdminUser(email) {

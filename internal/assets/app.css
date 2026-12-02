@@ -28,7 +28,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 var(--font);
-  -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
 }
 [hidden] { display: none !important; }
 a { color: var(--link); text-decoration: none; }
@@ -179,7 +179,7 @@ a.chip:hover, button.chip:hover { border-color: var(--link); color: var(--link);
 .rnav .t { display: block; color: var(--link); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rnav.nx { text-align: right; grid-column: 2; }
 .rfoot .end { grid-column: 1 / -1; color: var(--muted); }
-.progress { position: fixed; left: 0; top: 0; height: 2px; background: var(--link); width: 0; z-index: 9; }
+.progress { position: fixed; left: 0; top: 0; height: 2px; background: var(--link); width: 100%; transform-origin: left; transform: scaleX(0); will-change: transform; z-index: 9; }
 
 /* ---- feeds ---- */
 .addrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.25rem 0 0.4rem; }

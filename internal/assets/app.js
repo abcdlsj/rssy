@@ -387,10 +387,20 @@
   var reader = $(".reader");
   if (reader) {
     var bar = $(".progress");
-    window.addEventListener("scroll", function () {
-      var h = document.documentElement.scrollHeight - innerHeight;
-      if (bar) bar.style.width = (h > 0 ? Math.min(100, (scrollY / h) * 100) : 0) + "%";
-    }, { passive: true });
+    if (bar) {
+      var progressTick = false;
+      var updateProgress = function () {
+        progressTick = false;
+        var h = document.documentElement.scrollHeight - innerHeight;
+        var p = h > 0 ? Math.min(1, Math.max(0, scrollY / h)) : 0;
+        bar.style.transform = "scaleX(" + p + ")";
+      };
+      window.addEventListener("scroll", function () {
+        if (progressTick) return;
+        progressTick = true;
+        requestAnimationFrame(updateProgress);
+      }, { passive: true });
+    }
     var favBtn = $("[data-reader-fav]");
     var setFav = function (on) {
       favBtn.classList.toggle("on", on);

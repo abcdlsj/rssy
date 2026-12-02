@@ -22,6 +22,9 @@ var (
 
 	// RSSHub 实例地址，用于 Explore 页面浏览与一键订阅
 	RSSHubURL = orenv("RSSHUB_URL", "https://rsshub.app")
+
+	// 可选的 Google Reader / FreshRSS API 密码（未在 Preferences 中设置时作为默认用户回退）
+	GReaderPassword = os.Getenv("GREADER_PASSWORD")
 )
 
 func getRequiredEnv(key string) string {

@@ -67,6 +67,10 @@ func init() {
 				}
 			}
 		}
+	} else if db.Migrator().HasTable(&UserPreference{}) && !db.Migrator().HasColumn(&UserPreference{}, "greader_password") {
+		if err := db.Migrator().AddColumn(&UserPreference{}, "GReaderPassword"); err != nil {
+			log.Errorf("Failed to add greader_password column: %v", err)
+		}
 	}
 
 	globalDB = db
@@ -129,6 +133,7 @@ type UserPreference struct {
 	GitHubSecret       string `json:"github_secret" gorm:"column:github_secret;type:text"`
 	OpenAIAPIKey       string `json:"openai_api_key" gorm:"column:openai_api_key;type:text"`
 	OpenAIEndpoint     string `json:"openai_endpoint" gorm:"column:openai_endpoint;type:text"`
+	GReaderPassword    string `json:"greader_password" gorm:"column:greader_password;type:text"`
 	CreateAt           int64  `json:"create_at" gorm:"column:create_at"`
 	UpdateAt           int64  `json:"update_at" gorm:"column:update_at"`
 }
