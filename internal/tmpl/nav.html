@@ -1,40 +1,68 @@
 {{define "nav"}}
-<aside class="rail" aria-label="Primary">
-  <a class="rail-brand" href="/" title="RSSy" aria-label="RSSy Home">
+<aside class="side" aria-label="Primary">
+  <a class="brand" href="/" title="RSSy">
     {{template "ic-rss"}}
+    <span>RSSy</span>
   </a>
 
-  <nav class="rail-nav">
-    <a class="rail-btn" href="/" data-nav="home" title="Following (g u)" aria-label="Following">
+  <nav class="nav-group">
+    <a class="nav-item" href="/" data-nav="home" title="Following (g u)">
       {{template "ic-home"}}
+      <span>Following</span>
+      <span class="cnt" data-unread-total></span>
     </a>
-    <a class="rail-btn" href="/feed" data-nav="sources" title="Sources (g f)" aria-label="Sources">
+    <a class="nav-item" href="/stream" data-nav="stream" title="Buzzing (g t)">
+      {{template "ic-book-open"}}
+      <span>Buzzing</span>
+    </a>
+    <a class="nav-item" href="/favorites" data-nav="favorites" title="Starred (g a)">
+      {{template "ic-heart"}}
+      <span>Starred</span>
+    </a>
+    <a class="nav-item" href="/feed" data-nav="sources" title="Sources (g f)">
       {{template "ic-search"}}
-    </a>
-    <a class="rail-btn" href="/favorites" data-nav="favorites" title="Starred (g a)" aria-label="Starred">
-      {{template "ic-heart-lg"}}
+      <span>Sources</span>
     </a>
   </nav>
 
-  <div class="rail-bottom">
-    <a class="rail-btn" href="/preference" data-nav="preference" title="Settings (g p)" aria-label="Settings">
-      {{template "ic-menu"}}
+  {{if and .IsHome .Categories}}
+  <div class="nav-group" role="group" aria-label="Topics">
+    <div class="nav-lbl">Topics</div>
+    <button type="button" class="nav-item active" data-cat="all">
+      <span class="topic-dot"></span><span>All topics</span><span class="cnt" data-count-cat="all"></span>
+    </button>
+    <button type="button" class="nav-item" data-cat="inbox">
+      <span class="topic-dot"></span><span>Inbox</span><span class="cnt" data-count-cat="inbox"></span>
+    </button>
+    {{range $cat := .Categories}}
+    <button type="button" class="nav-item" data-cat="{{$cat.Name}}">
+      <span class="topic-dot"></span><span>{{$cat.Name}}</span><span class="cnt" data-count-cat="{{$cat.Name}}"></span>
+    </button>
+    {{end}}
+  </div>
+  {{end}}
+
+  <div class="side-foot">
+    <a class="nav-item" href="/preference" data-nav="preference" title="Settings (g p)">
+      {{template "ic-settings"}}
+      <span>Settings</span>
     </a>
   </div>
 </aside>
 
 <nav class="mob-bar" aria-label="Mobile Navigation">
   <a class="mob-btn" href="/" data-nav="home" aria-label="Following">{{template "ic-home"}}</a>
-  <a class="mob-btn" href="/feed" data-nav="sources" aria-label="Sources">{{template "ic-search"}}</a>
+  <a class="mob-btn" href="/stream" data-nav="stream" aria-label="Buzzing">{{template "ic-book-open"}}</a>
   <a class="mob-btn" href="/favorites" data-nav="favorites" aria-label="Starred">{{template "ic-heart-lg"}}</a>
-  <a class="mob-btn" href="/preference" data-nav="preference" aria-label="Settings">{{template "ic-menu"}}</a>
+  <a class="mob-btn" href="/feed" data-nav="sources" aria-label="Sources">{{template "ic-search"}}</a>
+  <a class="mob-btn" href="/preference" data-nav="preference" aria-label="Settings">{{template "ic-settings"}}</a>
 </nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="help" aria-label="Keyboard shortcuts">
   <div class="help-head">
     <strong>Keyboard shortcuts</strong>
-    <button type="button" class="hdr-icon" data-close-help aria-label="Close">{{template "ic-x"}}</button>
+    <button type="button" class="icon-btn" data-close-help aria-label="Close">{{template "ic-x"}}</button>
   </div>
   <dl>
     <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Next / previous post</dd>

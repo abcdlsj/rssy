@@ -4,23 +4,26 @@
     {{template "head" .}}
   </head>
   <body>
-    {{template "nav" .}}
-    <div class="stage-wrap">
-      <header class="stage-header">
-        <div class="stage-tabs" role="tablist">
-          <a class="stage-tab active" href="/feed">Feeds</a>
-          <a class="stage-tab" href="/explore">Explore</a>
-        </div>
-        <div class="stage-right">
-          <form action="/feed/import" method="POST" enctype="multipart/form-data" class="inline">
-            <input id="upfile" type="file" name="opml" accept=".opml,.xml,text/xml,application/xml" hidden />
-            <button class="hdr-icon" type="button" data-act="import" title="Import OPML" aria-label="Import OPML">{{template "ic-upload"}}</button>
-          </form>
-          <a class="hdr-icon" href="/feed/export" title="Export OPML" aria-label="Export OPML">{{template "ic-download"}}</a>
-        </div>
-      </header>
+    <div class="shell">
+      {{template "nav" .}}
+      <main class="stream-col">
+        <header class="stream-hdr">
+          <div class="hdr-left">
+            <span class="hdr-title">Sources</span>
+            <div class="time-tabs" role="tablist">
+              <a class="time-tab active" href="/feed">Feeds</a>
+              <a class="time-tab" href="/explore">Explore</a>
+            </div>
+          </div>
+          <div class="hdr-ops">
+            <form action="/feed/import" method="POST" enctype="multipart/form-data" class="inline">
+              <input id="upfile" type="file" name="opml" accept=".opml,.xml,text/xml,application/xml" hidden />
+              <button class="icon-btn" type="button" data-act="import" title="Import OPML" aria-label="Import OPML">{{template "ic-upload"}}</button>
+            </form>
+            <a class="icon-btn" href="/feed/export" title="Export OPML" aria-label="Export OPML">{{template "ic-download"}}</a>
+          </div>
+        </header>
 
-      <main class="sheet">
         <div class="sheet-pad">
           <form method="POST" action="/feed/add" id="addForm" class="add-form">
             <input class="input grow" type="url" id="url" name="url" required placeholder="Paste a feed URL, e.g. https://example.com/feed.xml" aria-label="Feed URL" />
@@ -42,7 +45,7 @@
           {{$n := index $.UnreadCounts $feed.ID}}
           <div class="feed-item" data-category="{{$feed.Categories}}">
             <div class="feed-row">
-              <a class="avatar {{avatarTone $feed.Title}}" href="/feed/{{$feed.ID}}">{{feedInitials $feed.Title}}</a>
+              <a class="badge badge-md {{avatarTone $feed.Title}}" href="/feed/{{$feed.ID}}">{{feedInitials $feed.Title}}</a>
               <div class="feed-meta">
                 <div class="feed-title-line">
                   <a class="author" href="/feed/{{$feed.ID}}">{{$feed.Title}}</a>
@@ -52,10 +55,10 @@
                 <a href="{{$feed.URL}}" target="_blank" rel="noopener" class="feed-url">{{hostOf $feed.URL}}</a>
               </div>
               <div class="feed-ops">
-                <button type="button" class="hdr-icon" data-refresh="{{$feed.ID}}" title="Refresh" aria-label="Refresh">{{template "ic-rotate-cw"}}</button>
-                <button type="button" class="hdr-icon" data-toggle-panel="panel-{{$feed.ID}}" title="Edit" aria-label="Edit" hidden>{{template "ic-pencil"}}</button>
+                <button type="button" class="icon-btn" data-refresh="{{$feed.ID}}" title="Refresh" aria-label="Refresh">{{template "ic-rotate-cw"}}</button>
+                <button type="button" class="icon-btn" data-toggle-panel="panel-{{$feed.ID}}" title="Edit" aria-label="Edit" hidden>{{template "ic-pencil"}}</button>
                 <form method="POST" action="/feed/delete/{{$feed.ID}}" class="inline">
-                  <button type="submit" class="hdr-icon danger" data-confirm="Remove?" title="Unsubscribe" aria-label="Unsubscribe">{{template "ic-x"}}</button>
+                  <button type="submit" class="icon-btn danger" data-confirm="Remove?" title="Unsubscribe" aria-label="Unsubscribe">{{template "ic-x"}}</button>
                 </form>
               </div>
             </div>

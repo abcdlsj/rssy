@@ -4,17 +4,15 @@
     {{template "head" .}}
   </head>
   <body>
-    {{template "nav" .}}
-    <div class="stage-wrap">
-      <header class="stage-header">
-        <div class="stage-tabs" role="tablist">
-          <a class="stage-tab" href="/">Following</a>
-          <a class="stage-tab active" href="/stream">Buzzing</a>
-          <a class="stage-tab" href="/favorites">Starred</a>
-        </div>
-      </header>
+    <div class="shell">
+      {{template "nav" .}}
+      <main class="stream-col">
+        <header class="stream-hdr">
+          <div class="hdr-left">
+            <span class="hdr-title">Buzzing</span>
+          </div>
+        </header>
 
-      <main class="sheet">
         {{if .Groups}}
           {{if gt (len .Groups) 1}}
           <div class="sub-strip" role="group" aria-label="Source">
@@ -28,22 +26,19 @@
           <div class="feed-stream" data-sgroup="{{$i}}" {{if ne $i 0}}hidden{{end}}>
             {{range $g.Items}}
             <article class="post">
-              <div class="av-col">
-                <div class="avatar {{avatarTone $g.Title}}">{{feedInitials $g.Title}}</div>
+              <div class="meta">
+                <span class="badge {{avatarTone $g.Title}}">{{feedInitials $g.Title}}</span>
+                <span class="author">{{$g.Title}}</span>
+                <span class="dot">·</span>
+                <span class="time">{{buzShortTime .Time}}</span>
               </div>
-              <div class="post-main">
-                <div class="post-head">
-                  <span class="author">{{$g.Title}}</span>
-                  <span class="time">{{buzShortTime .Time}}</span>
+              <a class="link-preview" href="{{.Link}}" target="_blank" rel="noopener">
+                <div class="lp-main">
+                  <div class="lp-host">{{hostOf .Link}}</div>
+                  <div class="lp-title">{{.Title}}</div>
                 </div>
-                <a class="link-preview" href="{{.Link}}" target="_blank" rel="noopener">
-                  <div class="lp-main">
-                    <div class="lp-host">{{hostOf .Link}}</div>
-                    <div class="lp-title">{{.Title}}</div>
-                  </div>
-                  <span class="lp-arrow">{{template "ic-arrow-up-right"}}</span>
-                </a>
-              </div>
+                <span class="lp-arrow">{{template "ic-arrow-up-right"}}</span>
+              </a>
             </article>
             {{end}}
           </div>

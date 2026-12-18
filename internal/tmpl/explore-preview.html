@@ -4,17 +4,19 @@
     {{template "head" .}}
   </head>
   <body>
-    {{template "nav" .}}
-    <div class="stage-wrap">
-      <header class="stage-header">
-        <a class="hdr-back" href="{{.Back}}" aria-label="Back to Explore">{{template "ic-chevron-left"}}</a>
-        <div class="stage-title">{{if and .Preview .Preview.Title}}{{.Preview.Title}}{{else if .Name}}{{.Name}}{{else}}Preview{{end}}</div>
-        <div class="stage-right">
-          <a class="hdr-icon" href="{{.Self}}&refresh=true" title="Reload preview" aria-label="Reload preview">{{template "ic-rotate-cw"}}</a>
-        </div>
-      </header>
+    <div class="shell">
+      {{template "nav" .}}
+      <main class="stream-col">
+        <header class="stream-hdr">
+          <div class="hdr-left">
+            <a class="icon-btn hdr-back-inline" href="{{.Back}}" aria-label="Back to Explore">{{template "ic-chevron-left"}}</a>
+            <span class="hdr-title">{{if and .Preview .Preview.Title}}{{.Preview.Title}}{{else if .Name}}{{.Name}}{{else}}Preview{{end}}</span>
+          </div>
+          <div class="hdr-ops">
+            <a class="icon-btn" href="{{.Self}}&refresh=true" title="Reload preview" aria-label="Reload preview">{{template "ic-rotate-cw"}}</a>
+          </div>
+        </header>
 
-      <main class="sheet">
         {{if .Notice}}<div data-toast="{{.Notice}}" data-strip="added" hidden></div>{{end}}
         <div class="sheet-pad preview-head">
           {{if .ErrorMessage}}<div class="banner error">{{.ErrorMessage}}</div>{{end}}
@@ -45,21 +47,17 @@
         <div class="feed-stream">
           {{range .Preview.Items}}
           <article class="post">
-            <div class="av-col">
-              <div class="avatar {{avatarTone $.Name}}">{{feedInitials $.Name}}</div>
+            <div class="meta">
+              <span class="badge {{avatarTone $.Name}}">{{feedInitials $.Name}}</span>
+              <span class="author">{{if .Author}}{{.Author}}{{else}}{{$.Name}}{{end}}</span>
+              {{if .Published}}<span class="dot">·</span><span class="time">{{shortTime .Published}}</span>{{end}}
             </div>
-            <div class="post-main">
-              <div class="post-head">
-                <span class="author">{{if .Author}}{{.Author}}{{else}}{{$.Name}}{{end}}</span>
-                {{if .Published}}<span class="time">{{shortTime .Published}}</span>{{end}}
-              </div>
-              {{if .Link}}
-              <a class="lead-title" href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a>
-              {{else}}
-              <div class="lead-title">{{.Title}}</div>
-              {{end}}
-              {{if .Snippet}}<div class="prose"><p>{{.Snippet}}</p></div>{{end}}
-            </div>
+            {{if .Link}}
+            <a class="lead-title" href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a>
+            {{else}}
+            <div class="lead-title">{{.Title}}</div>
+            {{end}}
+            {{if .Snippet}}<div class="prose"><p>{{.Snippet}}</p></div>{{end}}
           </article>
           {{else}}
           <div class="empty-state"><p>This route returned no items right now.</p></div>

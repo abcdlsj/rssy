@@ -71,11 +71,12 @@
     }
   }
 
-  // ---- Active nav (desktop rail + mobile bottom bar) ----
+  // ---- Active nav (desktop sidebar + mobile bottom bar) ----
   (function () {
     var p = location.pathname;
     var active = "home";
-    if (p.indexOf("/favorites") === 0) active = "favorites";
+    if (p.indexOf("/stream") === 0) active = "stream";
+    else if (p.indexOf("/favorites") === 0) active = "favorites";
     else if (p.indexOf("/feed") === 0 || p.indexOf("/explore") === 0) active = "sources";
     else if (p.indexOf("/preference") === 0) active = "preference";
     $$("[data-nav]").forEach(function (el) {
@@ -189,7 +190,18 @@
     function refresh() {
       var vis = 0;
       var tCounts = { all: 0, recent: 0, week: 0, older: 0 };
+      var cCounts = { all: 0, inbox: 0 };
       rows.forEach(function (r) {
+        var baseOk = !r.classList.contains("removed") &&
+          (st.hidden || r.getAttribute("data-hidden") !== "1") &&
+          (!st.hl || r.getAttribute("data-hl") === "1") &&
+          (st.time === "all" || r.getAttribute("data-time") === st.time);
+        if (baseOk) {
+          cCounts.all++;
+          var rc = r.getAttribute("data-category") || "";
+          if (rc === "") cCounts.inbox++;
+          else cCounts[rc] = (cCounts[rc] || 0) + 1;
+        }
         if (rowMatches(r, true)) {
           tCounts.all++;
           var tc = r.getAttribute("data-time");
@@ -203,16 +215,27 @@
         var el = $("[data-count-time=" + k + "]");
         if (el) el.textContent = tCounts[k];
       });
+      var totalEl = $("[data-unread-total]");
+      if (totalEl && page === "home") totalEl.textContent = cCounts.all > 0 ? String(cCounts.all) : "";
+      $$("[data-count-cat]").forEach(function (el) {
+        var k = el.getAttribute("data-count-cat");
+        var n = cCounts[k] || 0;
+        el.textContent = n > 0 ? String(n) : "";
+        if (k === "inbox") {
+          var rowBtn = el.closest("[data-cat]");
+          if (rowBtn) rowBtn.hidden = n === 0 && st.cat !== "inbox";
+        }
+      });
       var empty = $("#empty");
       if (empty) empty.hidden = vis !== 0;
 
       var markAll = $("[data-act=mark-all]");
       if (markAll) markAll.hidden = vis === 0;
 
-      var filtered = st.time !== "all" || st.cat !== "all" || st.hl || st.hidden;
+      var filtered = st.hl || st.hidden;
       if (filterBtn) filterBtn.classList.toggle("has-filter", filtered);
       var resetRow = $("#filter-reset-row");
-      if (resetRow) resetRow.hidden = !filtered;
+      if (resetRow) resetRow.hidden = !(st.time !== "all" || st.cat !== "all" || st.hl || st.hidden);
 
       if (cur >= vis) cur = vis - 1;
       paintCur(false);
@@ -221,7 +244,7 @@
     $$("[data-time]").forEach(function (b) {
       b.addEventListener("click", function () {
         st.time = b.getAttribute("data-time");
-        $$("[data-time]").forEach(function (x) { x.classList.toggle("active", x === b); });
+        $$("[data-time]").forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-time") === st.time); });
         refresh();
       });
     });
@@ -229,7 +252,7 @@
     $$("[data-cat]").forEach(function (b) {
       b.addEventListener("click", function () {
         st.cat = b.getAttribute("data-cat");
-        $$("[data-cat]").forEach(function (x) { x.classList.toggle("active", x === b); });
+        $$("[data-cat]").forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-cat") === st.cat); });
         refresh();
       });
     });

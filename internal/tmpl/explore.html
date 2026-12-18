@@ -7,21 +7,24 @@
     {{end}}
   </head>
   <body>
-    {{template "nav" .}}
-    <div class="stage-wrap">
-      <header class="stage-header">
-        <div class="stage-tabs" role="tablist">
-          <a class="stage-tab" href="/feed">Feeds</a>
-          <a class="stage-tab active" href="/explore">Explore</a>
-        </div>
-        <div class="stage-right">
-          <form method="POST" action="/explore/refresh" class="inline">
-            <button type="submit" class="hdr-icon" title="Reload routes from RSSHub" aria-label="Reload routes">{{template "ic-rotate-cw"}}</button>
-          </form>
-        </div>
-      </header>
+    <div class="shell">
+      {{template "nav" .}}
+      <main class="stream-col">
+        <header class="stream-hdr">
+          <div class="hdr-left">
+            <span class="hdr-title">Sources</span>
+            <div class="time-tabs" role="tablist">
+              <a class="time-tab" href="/feed">Feeds</a>
+              <a class="time-tab active" href="/explore">Explore</a>
+            </div>
+          </div>
+          <div class="hdr-ops">
+            <form method="POST" action="/explore/refresh" class="inline">
+              <button type="submit" class="icon-btn" title="Reload routes from RSSHub" aria-label="Reload routes">{{template "ic-rotate-cw"}}</button>
+            </form>
+          </div>
+        </header>
 
-      <main class="sheet">
         {{if .Notice}}<div data-toast="{{.Notice}}" data-strip="added" hidden></div>{{end}}
 
         <div class="sheet-pad">

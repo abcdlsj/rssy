@@ -4,81 +4,77 @@
     {{template "head" .}}
   </head>
   <body>
-    {{template "nav" .}}
-    <div class="stage-wrap">
-      <header class="stage-header">
-        {{if or .IsHome .IsFavorites}}
-        <div class="stage-tabs" role="tablist">
-          <a class="stage-tab{{if .IsHome}} active{{end}}" href="/">Following</a>
-          <a class="stage-tab" href="/stream">Buzzing</a>
-          <a class="stage-tab{{if .IsFavorites}} active{{end}}" href="/favorites">Starred</a>
-        </div>
-        {{else}}
-        <a class="hdr-back" href="{{if .Feed}}/feed{{else}}/{{end}}" aria-label="Back">
-          {{template "ic-chevron-left"}}
-        </a>
-        <div class="stage-title">{{.Headline}}</div>
-        {{end}}
+    <div class="shell">
+      {{template "nav" .}}
+      <main class="stream-col">
+        <header class="stream-hdr">
+          <div class="hdr-left">
+            {{if .IsHome}}
+            <span class="hdr-title">Following</span>
+            {{else if .IsFavorites}}
+            <span class="hdr-title">Starred</span>
+            {{else}}
+            <a class="icon-btn hdr-back-inline" href="{{if .Feed}}/feed{{else}}/{{end}}" aria-label="Back">{{template "ic-chevron-left"}}</a>
+            <span class="hdr-title">{{.Headline}}</span>
+            {{end}}
 
-        <div class="stage-right">
-          {{if .DisplayRefresh}}
-          <button type="button" class="hdr-icon" data-refresh="{{.FeedID}}" data-reload title="Refresh feed" aria-label="Refresh feed">
-            {{template "ic-rotate-cw"}}
-          </button>
-          {{end}}
-          {{if .DisplayCheckbox}}
-          <button type="button" class="hdr-icon" data-toggle-panel="feed-settings" title="Feed settings" aria-label="Feed settings">
-            {{template "ic-settings"}}
-          </button>
-          {{end}}
-          {{if not .IsFavorites}}
-          <button type="button" class="hdr-icon" data-act="mark-all" title="Mark all read" aria-label="Mark all read" hidden>
-            {{template "ic-check-check"}}
-          </button>
-          {{end}}
-          {{if or .IsHome .DisplayHiddenToggle}}
-          <div class="pop-anchor">
-            <button type="button" class="hdr-icon" data-toggle-filter title="Filter" aria-label="Filter">
-              {{template "ic-sliders"}}
+            {{if or .IsHome .DisplayHiddenToggle}}
+            <div class="time-tabs" role="group" aria-label="Time">
+              <button type="button" class="time-tab active" data-time="all">All</button>
+              <button type="button" class="time-tab" data-time="recent">3d</button>
+              <button type="button" class="time-tab" data-time="week">7d</button>
+              <button type="button" class="time-tab" data-time="older">Older</button>
+            </div>
+            {{end}}
+          </div>
+
+          <div class="hdr-ops">
+            {{if .DisplayRefresh}}
+            <button type="button" class="icon-btn" data-refresh="{{.FeedID}}" data-reload title="Refresh feed" aria-label="Refresh feed">
+              {{template "ic-rotate-cw"}}
             </button>
-            <div class="filter-pop" id="filter-pop" hidden>
-              {{if .Categories}}
-              <div class="pop-sect">
-                <div class="pop-lbl">Topic</div>
-                <div class="pop-chips" role="group" aria-label="Topic">
-                  <button type="button" class="fchip active" data-cat="all">All</button>
-                  <button type="button" class="fchip" data-cat="inbox">Inbox</button>
-                  {{range $cat := .Categories}}
-                  <button type="button" class="fchip" data-cat="{{$cat.Name}}">{{$cat.Name}}</button>
-                  {{end}}
+            {{end}}
+            {{if .DisplayCheckbox}}
+            <button type="button" class="icon-btn" data-toggle-panel="feed-settings" title="Feed settings" aria-label="Feed settings">
+              {{template "ic-settings"}}
+            </button>
+            {{end}}
+            {{if not .IsFavorites}}
+            <button type="button" class="icon-btn" data-act="mark-all" title="Mark all read" aria-label="Mark all read" hidden>
+              {{template "ic-check-check"}}
+            </button>
+            {{end}}
+            {{if .DisplayHiddenToggle}}
+            <div class="pop-anchor">
+              <button type="button" class="icon-btn" data-toggle-filter title="Display options" aria-label="Display options">
+                {{template "ic-sliders"}}
+              </button>
+              <div class="filter-pop" id="filter-pop" hidden>
+                {{if .Categories}}
+                <div class="pop-sect mob-only-sect">
+                  <div class="pop-lbl">Topic</div>
+                  <div class="pop-chips" role="group" aria-label="Topic">
+                    <button type="button" class="fchip active" data-cat="all">All</button>
+                    <button type="button" class="fchip" data-cat="inbox">Inbox</button>
+                    {{range $cat := .Categories}}
+                    <button type="button" class="fchip" data-cat="{{$cat.Name}}">{{$cat.Name}}</button>
+                    {{end}}
+                  </div>
                 </div>
-              </div>
-              {{end}}
-              <div class="pop-sect">
-                <div class="pop-lbl">Time</div>
-                <div class="seg" role="group" aria-label="Time">
-                  <button type="button" class="seg-btn active" data-time="all">All</button>
-                  <button type="button" class="seg-btn" data-time="recent">3d</button>
-                  <button type="button" class="seg-btn" data-time="week">7d</button>
-                  <button type="button" class="seg-btn" data-time="older">Older</button>
+                {{end}}
+                <div class="pop-sect pop-switches-bare">
+                  <label class="pop-sw-row" for="only-hl"><span>Highlighted only</span><input class="switch" type="checkbox" id="only-hl" /></label>
+                  <label class="pop-sw-row" for="show-hidden"><span>Show hidden feeds</span><input class="switch" type="checkbox" id="show-hidden" {{if .ShowHidden}}checked{{end}} /></label>
                 </div>
-              </div>
-              {{if .DisplayHiddenToggle}}
-              <div class="pop-sect pop-switches">
-                <label class="pop-sw-row" for="only-hl"><span>Highlighted only</span><input class="switch" type="checkbox" id="only-hl" /></label>
-                <label class="pop-sw-row" for="show-hidden"><span>Show hidden feeds</span><input class="switch" type="checkbox" id="show-hidden" {{if .ShowHidden}}checked{{end}} /></label>
-              </div>
-              {{end}}
-              <div class="pop-foot" id="filter-reset-row" hidden>
-                <button type="button" class="pop-reset" data-reset-filter>Reset filters</button>
+                <div class="pop-foot" id="filter-reset-row" hidden>
+                  <button type="button" class="pop-reset" data-reset-filter>Reset filters</button>
+                </div>
               </div>
             </div>
+            {{end}}
           </div>
-          {{end}}
-        </div>
-      </header>
+        </header>
 
-      <main class="sheet">
         {{if .DisplayCheckbox}}
         <form method="POST" action="/feed/{{.FeedID}}/update" class="feed-drawer" id="feed-settings" data-feed-panel="{{.FeedID}}" hidden>
           <div class="drawer-checks">
@@ -117,57 +113,55 @@
             data-hl="{{if $hl}}1{{else}}0{{end}}"
             {{if and $.DisplayHiddenToggle $hidden (not $.ShowHidden)}}hidden{{end}}>
 
-            <div class="av-col">
-              <a class="avatar {{avatarTone .Name}}" href="/feed/{{.FeedID}}" title="{{.Name}}">{{feedInitials .Name}}</a>
+            <div class="meta">
+              <a class="badge {{avatarTone .Name}}" href="/feed/{{.FeedID}}" title="{{.Name}}">{{feedInitials .Name}}</a>
+              <a class="author" href="/feed/{{.FeedID}}">{{.Name}}</a>
+              <span class="dot">·</span>
+              <span class="time" title="{{timeformat .PublishAt}}">{{shortTime .PublishAt}}</span>
+              {{if $cat}}<span class="tag">{{$cat}}</span>{{end}}
             </div>
 
-            <div class="post-main">
-              <div class="post-head">
-                <a class="author" href="/feed/{{.FeedID}}">{{.Name}}</a>
-                <span class="time" title="{{timeformat .PublishAt}}">{{shortTime .PublishAt}}</span>
-                {{if displayContentRead .Content}}
-                <a class="more-btn" href="/article/{{.Uid}}/read?from={{if $.IsFavorites}}favorites{{else}}home{{end}}" data-act="read" title="Reader view (↵)" aria-label="Reader view">
-                  {{template "ic-book-open"}}
-                </a>
-                {{end}}
+            {{if $hasBody}}
+              <a class="lead-title article-link" href="{{.Link}}" target="_blank" rel="noopener" data-act="open">{{.Title}}</a>
+              <div class="prose{{if $isLong}} prose-clamped{{end}}">
+                {{richBody .Content}}
               </div>
-
-              {{if $hasBody}}
-                <a class="lead-title article-link" href="{{.Link}}" target="_blank" rel="noopener" data-act="open">{{.Title}}</a>
-                <div class="prose{{if $isLong}} prose-clamped{{end}}">
-                  {{richBody .Content}}
-                </div>
-                {{if $isLong}}
-                <button type="button" class="expand" data-act="expand">Show more</button>
-                {{end}}
-              {{else}}
-                <a class="link-preview article-link" href="{{.Link}}" target="_blank" rel="noopener" data-act="open">
-                  <div class="lp-main">
-                    <div class="lp-host">{{hostOf .Link}}</div>
-                    <div class="lp-title">{{.Title}}</div>
-                  </div>
-                  <span class="lp-arrow">{{template "ic-arrow-up-right"}}</span>
-                </a>
+              {{if $isLong}}
+              <button type="button" class="expand" data-act="expand">Show more</button>
               {{end}}
+            {{else}}
+              <a class="link-preview article-link" href="{{.Link}}" target="_blank" rel="noopener" data-act="open">
+                <div class="lp-main">
+                  <div class="lp-host">{{hostOf .Link}}</div>
+                  <div class="lp-title">{{.Title}}</div>
+                </div>
+                <span class="lp-arrow">{{template "ic-arrow-up-right"}}</span>
+              </a>
+            {{end}}
 
-              <div class="actions">
-                <button type="button" class="act-icon{{if .Favorite}} active{{end}}" data-act="fav" title="Star (f)" aria-label="Star">
-                  {{if .Favorite}}{{template "ic-heart-filled"}}{{else}}{{template "ic-heart"}}{{end}}
-                </button>
-                {{if not $.IsFavorites}}
-                <button type="button" class="act-icon" data-act="done" title="Mark read (e)" aria-label="Mark read">
-                  {{template "ic-check"}}
-                </button>
-                {{end}}
-                <a class="act-icon" href="{{.Link}}" target="_blank" rel="noopener" data-act="open" title="Open original (o)" aria-label="Open original">
-                  {{template "ic-arrow-up-right"}}
-                </a>
-                {{if enableReadabilityButton .FeedID}}
-                <a class="act-icon" href="{{buildReadabilityURL .Link}}" target="_blank" rel="noopener" title="Readability" aria-label="Readability">
-                  {{template "ic-book-open"}}
-                </a>
-                {{end}}
-              </div>
+            <div class="actions">
+              <button type="button" class="act{{if .Favorite}} active{{end}}" data-act="fav" title="Star (f)" aria-label="Star">
+                {{if .Favorite}}{{template "ic-heart-filled"}}{{else}}{{template "ic-heart"}}{{end}}
+              </button>
+              {{if not $.IsFavorites}}
+              <button type="button" class="act" data-act="done" title="Mark read (e)" aria-label="Mark read">
+                {{template "ic-check"}}
+              </button>
+              {{end}}
+              {{if displayContentRead .Content}}
+              <a class="act" href="/article/{{.Uid}}/read?from={{if $.IsFavorites}}favorites{{else}}home{{end}}" data-act="read" title="Reader view (↵)" aria-label="Reader view">
+                {{template "ic-book-open"}}
+              </a>
+              {{end}}
+              {{if enableReadabilityButton .FeedID}}
+              <a class="act" href="{{buildReadabilityURL .Link}}" target="_blank" rel="noopener" title="Readability" aria-label="Readability">
+                <span>Readability</span>
+              </a>
+              {{end}}
+              <a class="act right" href="{{.Link}}" target="_blank" rel="noopener" data-act="open" title="Open original (o)">
+                <span>{{hostOf .Link}}</span>
+                {{template "ic-arrow-up-right"}}
+              </a>
             </div>
           </article>
           {{end}}

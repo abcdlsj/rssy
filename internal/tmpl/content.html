@@ -6,30 +6,31 @@
   </head>
   <body>
     <div class="progress" aria-hidden="true"></div>
-    {{template "nav" .}}
     {{$back := "/"}}{{$backLabel := "Following"}}
     {{if eq .From "favorites"}}{{$back = "/favorites"}}{{$backLabel = "Starred"}}{{end}}
+    <div class="shell">
+      {{template "nav" .}}
+      <main class="stream-col reader">
+        <header class="stream-hdr">
+          <div class="hdr-left">
+            <a class="icon-btn hdr-back-inline" href="{{$back}}" data-back title="Back (esc)" aria-label="Back to {{$backLabel}}">{{template "ic-chevron-left"}}</a>
+            <span class="hdr-title">{{.Article.Name}}</span>
+          </div>
+          <div class="hdr-ops">
+            <form method="POST" action="/article/{{.Article.Uid}}/favorite" class="inline">
+              <button type="submit" class="icon-btn{{if .Article.Favorite}} active{{end}}" data-reader-fav="{{.Article.Uid}}" title="Star (f)" aria-label="Star">{{if .Article.Favorite}}{{template "ic-heart-filled"}}{{else}}{{template "ic-heart"}}{{end}}</button>
+            </form>
+            <a class="icon-btn" href="{{.Article.Link}}" target="_blank" rel="noopener" data-orig title="Open original (o)" aria-label="Open original">{{template "ic-arrow-up-right"}}</a>
+          </div>
+        </header>
 
-    <div class="stage-wrap">
-      <header class="stage-header">
-        <a class="hdr-back" href="{{$back}}" data-back title="Back (esc)" aria-label="Back to {{$backLabel}}">{{template "ic-chevron-left"}}</a>
-        <div class="stage-title">{{.Article.Name}}</div>
-        <div class="stage-right">
-          <form method="POST" action="/article/{{.Article.Uid}}/favorite" class="inline">
-            <button type="submit" class="hdr-icon{{if .Article.Favorite}} active{{end}}" data-reader-fav="{{.Article.Uid}}" title="Star (f)" aria-label="Star">{{if .Article.Favorite}}{{template "ic-heart-filled"}}{{else}}{{template "ic-heart"}}{{end}}</button>
-          </form>
-          <a class="hdr-icon" href="{{.Article.Link}}" target="_blank" rel="noopener" data-orig title="Open original (o)" aria-label="Open original">{{template "ic-arrow-up-right"}}</a>
-        </div>
-      </header>
-
-      <main class="sheet reader">
         <article class="reader-body">
-          <div class="post-head" style="margin-bottom: 12px">
-            <a class="avatar {{avatarTone .Article.Name}}" href="/feed/{{.Article.FeedID}}">{{feedInitials .Article.Name}}</a>
-            <div style="display:flex;flex-direction:column;gap:1px;min-width:0">
-              <a class="author" href="/feed/{{.Article.FeedID}}">{{.Article.Name}}</a>
-              <span class="time">{{timeformat .Article.PublishAt}}{{with getFeedCategory .Article.FeedID}} · <a href="/category/{{.}}">{{.}}</a>{{end}}</span>
-            </div>
+          <div class="meta" style="margin-bottom: 14px">
+            <a class="badge {{avatarTone .Article.Name}}" href="/feed/{{.Article.FeedID}}">{{feedInitials .Article.Name}}</a>
+            <a class="author" href="/feed/{{.Article.FeedID}}">{{.Article.Name}}</a>
+            <span class="dot">·</span>
+            <span class="time">{{timeformat .Article.PublishAt}}</span>
+            {{with getFeedCategory .Article.FeedID}}<a class="tag" href="/category/{{.}}">{{.}}</a>{{end}}
           </div>
 
           <h1 class="reader-title">{{.Article.Title}}</h1>

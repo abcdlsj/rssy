@@ -4,13 +4,15 @@
     {{template "head" .}}
   </head>
   <body>
-    {{template "nav" .}}
-    <div class="stage-wrap">
-      <header class="stage-header">
-        <div class="stage-title">Settings</div>
-      </header>
+    <div class="shell">
+      {{template "nav" .}}
+      <main class="stream-col settings-sheet">
+        <header class="stream-hdr">
+          <div class="hdr-left">
+            <span class="hdr-title">Settings</span>
+          </div>
+        </header>
 
-      <main class="sheet settings-sheet">
         {{if .Message}}<div data-toast="{{.Message}}" data-strip="message" hidden></div>{{end}}
 
         <section class="set-group" id="categories">
@@ -130,14 +132,14 @@
               </div>
               <div class="set-ctrl">
                 <code class="inline-code">{{if .SiteURL}}{{.SiteURL}}{{end}}/api/greader.php</code>
-                <button type="button" class="hdr-icon sm-icon" data-copy="{{if .SiteURL}}{{.SiteURL}}{{end}}/api/greader.php" title="Copy endpoint" aria-label="Copy endpoint">{{template "ic-copy"}}</button>
+                <button type="button" class="icon-btn sm-icon" data-copy="{{if .SiteURL}}{{.SiteURL}}{{end}}/api/greader.php" title="Copy endpoint" aria-label="Copy endpoint">{{template "ic-copy"}}</button>
               </div>
             </div>
             <div class="set-row">
               <div class="set-info"><div class="set-name">Username</div></div>
               <div class="set-ctrl">
                 <code class="inline-code">{{.Email}}</code>
-                <button type="button" class="hdr-icon sm-icon" data-copy="{{.Email}}" title="Copy username" aria-label="Copy username">{{template "ic-copy"}}</button>
+                <button type="button" class="icon-btn sm-icon" data-copy="{{.Email}}" title="Copy username" aria-label="Copy username">{{template "ic-copy"}}</button>
               </div>
             </div>
             <div class="set-row">
