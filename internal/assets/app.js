@@ -71,6 +71,54 @@
     }
   }
 
+  // ---- Theme switcher (system -> light -> dark) ----
+  (function () {
+    var order = ["system", "light", "dark"];
+    var labels = { system: "Theme: System", light: "Theme: Light", dark: "Theme: Dark" };
+    var root = document.documentElement;
+    var btn = $("[data-theme-toggle]");
+
+    function getMode() {
+      var m = root.dataset.theme;
+      return order.indexOf(m) >= 0 ? m : "system";
+    }
+    function syncHljs(mode) {
+      var darkLink = $('link[href*="github-dark"]');
+      var lightLink = $('link[href*="github.min.css"]');
+      if (!darkLink || !lightLink) return;
+      if (mode === "dark") {
+        darkLink.media = "all";
+        lightLink.media = "not all";
+      } else if (mode === "light") {
+        darkLink.media = "not all";
+        lightLink.media = "all";
+      } else {
+        darkLink.media = "(prefers-color-scheme: dark)";
+        lightLink.media = "(prefers-color-scheme: light), (prefers-color-scheme: no-preference)";
+      }
+    }
+    function apply(mode, persist) {
+      root.dataset.theme = mode;
+      if (persist) {
+        try { localStorage.setItem("rssy-theme", mode); } catch (e) {}
+      }
+      if (btn) {
+        var label = labels[mode] || labels.system;
+        btn.setAttribute("title", label);
+        btn.setAttribute("aria-label", label);
+      }
+      syncHljs(mode);
+    }
+
+    apply(getMode(), false);
+    if (btn) {
+      btn.addEventListener("click", function () {
+        var next = order[(order.indexOf(getMode()) + 1) % order.length];
+        apply(next, true);
+      });
+    }
+  })();
+
   // ---- Active nav (desktop sidebar + mobile bottom bar) ----
   (function () {
     var p = location.pathname;
@@ -307,7 +355,7 @@
         if (!maArmed) {
           maArmed = true;
           markAllBtn.classList.add("armed");
-          toast("Click ✓✓ again to mark " + vis.length + " read");
+          toast("Click again to mark " + vis.length + " read");
           clearTimeout(maTimer);
           maTimer = setTimeout(function () {
             maArmed = false;

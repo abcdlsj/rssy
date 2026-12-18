@@ -1,7 +1,7 @@
 {{define "nav"}}
 <aside class="side" aria-label="Primary">
   <a class="brand" href="/" title="RSSy">
-    {{template "ic-rss"}}
+    <img class="brand-icon" src="/icon-192.png" alt="" width="22" height="22" />
     <span>RSSy</span>
   </a>
 
@@ -43,9 +43,13 @@
   {{end}}
 
   <div class="side-foot">
-    <a class="nav-item" href="/preference" data-nav="preference" title="Settings (g p)">
+    <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Theme: System" title="Theme: System">
+      <span class="t-ic" data-theme-icon="system">{{template "ic-monitor"}}</span>
+      <span class="t-ic" data-theme-icon="light">{{template "ic-sun"}}</span>
+      <span class="t-ic" data-theme-icon="dark">{{template "ic-moon"}}</span>
+    </button>
+    <a class="icon-btn" href="/preference" data-nav="preference" title="Settings (g p)" aria-label="Settings">
       {{template "ic-settings"}}
-      <span>Settings</span>
     </a>
   </div>
 </aside>
