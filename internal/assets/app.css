@@ -142,9 +142,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   letter-spacing: -0.025em;
 }
 .brand-icon {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  margin: -2px;
   display: block;
   flex-shrink: 0;
 }
@@ -1007,13 +1007,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .empty-state a { color: var(--strong); text-decoration: underline; }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 .toast {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  left: calc(50% + 86px);
+  bottom: 22px;
+  transform: translateX(-50%);
   z-index: 60;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(14px);
@@ -1031,15 +1032,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   max-width: min(360px, calc(100vw - 32px));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
   animation: toast-in 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.toast::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--strong);
-  flex-shrink: 0;
-  opacity: 0.72;
 }
 :root[data-theme="dark"] .toast {
   background: rgba(22, 22, 25, 0.94);

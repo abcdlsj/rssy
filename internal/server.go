@@ -468,6 +468,7 @@ func ServerRouter() *gin.Engine {
 		}
 	}
 	// PWA 图标与 Safari 添加到主屏时使用的图标
+	r.GET("/rssy.svg", serveIcon("rssy.svg", "image/svg+xml"))
 	r.GET("/icon-192.png", serveIcon("icon-192.png", "image/png"))
 	r.GET("/icon-512.png", serveIcon("icon-512.png", "image/png"))
 	r.GET("/icon-maskable-512.png", serveIcon("icon-maskable-512.png", "image/png"))
