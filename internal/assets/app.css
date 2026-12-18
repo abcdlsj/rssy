@@ -142,9 +142,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   letter-spacing: -0.025em;
 }
 .brand-icon {
-  width: 26px;
-  height: 26px;
-  margin: -2px;
+  width: 22px;
+  height: 22px;
   display: block;
   flex-shrink: 0;
 }
