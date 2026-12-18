@@ -47,36 +47,38 @@
       <main class="sheet">
         {{if or .IsHome .DisplayHiddenToggle}}
         <div class="filter-bar" id="filter-bar" hidden>
-          <div class="filter-group" role="group" aria-label="Time">
-            <button type="button" class="fchip active" data-time="all">All <span class="n" data-count-time="all"></span></button>
-            <button type="button" class="fchip" data-time="recent">Recent <span class="n" data-count-time="recent"></span></button>
-            <button type="button" class="fchip" data-time="week">Week <span class="n" data-count-time="week"></span></button>
-            <button type="button" class="fchip" data-time="older">Older <span class="n" data-count-time="older"></span></button>
-          </div>
           {{if .Categories}}
-          <div class="filter-group" role="group" aria-label="Category">
-            <button type="button" class="fchip active" data-cat="all">All topics</button>
+          <div class="filter-row" role="group" aria-label="Topic">
+            <button type="button" class="fchip active" data-cat="all">All</button>
             <button type="button" class="fchip" data-cat="inbox">Inbox</button>
             {{range $cat := .Categories}}
-            <button type="button" class="fchip" data-cat="{{$cat.Name}}"><span class="dot" style="background-color: {{$cat.Color}}"></span>{{$cat.Name}}</button>
+            <button type="button" class="fchip" data-cat="{{$cat.Name}}">{{$cat.Name}}</button>
             {{end}}
           </div>
           {{end}}
-          {{if .DisplayHiddenToggle}}
-          <div class="filter-group">
-            <label class="fcheck"><input type="checkbox" id="show-hidden" {{if .ShowHidden}}checked{{end}} /> Show hidden feeds</label>
-            <label class="fcheck"><input type="checkbox" id="only-hl" /> Highlighted only</label>
+          <div class="filter-row filter-row-split">
+            <div class="seg" role="group" aria-label="Time">
+              <button type="button" class="seg-btn active" data-time="all">All</button>
+              <button type="button" class="seg-btn" data-time="recent">3d</button>
+              <button type="button" class="seg-btn" data-time="week">7d</button>
+              <button type="button" class="seg-btn" data-time="older">Older</button>
+            </div>
+            {{if .DisplayHiddenToggle}}
+            <div class="filter-toggles">
+              <label class="pill-toggle"><input type="checkbox" id="only-hl" /><span>Highlighted</span></label>
+              <label class="pill-toggle"><input type="checkbox" id="show-hidden" {{if .ShowHidden}}checked{{end}} /><span>Hidden</span></label>
+            </div>
+            {{end}}
           </div>
-          {{end}}
         </div>
         {{end}}
 
         {{if .DisplayCheckbox}}
         <form method="POST" action="/feed/{{.FeedID}}/update" class="feed-drawer" id="feed-settings" data-feed-panel="{{.FeedID}}" hidden>
           <div class="drawer-checks">
-            <label class="fcheck" for="hide_unread"><input type="checkbox" id="hide_unread" name="hide_unread" value="true" {{if eq (index .CheckboxValues "hide_unread") "true"}}checked{{end}} /> Hide from Unreads</label>
-            <label class="fcheck" for="enable_readability"><input type="checkbox" id="enable_readability" name="enable_readability" value="true" {{if eq (index .CheckboxValues "enable_readability") "true"}}checked{{end}} /> Readability</label>
-            <label class="fcheck" for="highlight"><input type="checkbox" id="highlight" name="highlight" value="true" {{if eq (index .CheckboxValues "highlight") "true"}}checked{{end}} /> Highlight</label>
+            <label class="switch-row" for="hide_unread"><input class="switch" type="checkbox" id="hide_unread" name="hide_unread" value="true" {{if eq (index .CheckboxValues "hide_unread") "true"}}checked{{end}} /><span>Hide from Unreads</span></label>
+            <label class="switch-row" for="enable_readability"><input class="switch" type="checkbox" id="enable_readability" name="enable_readability" value="true" {{if eq (index .CheckboxValues "enable_readability") "true"}}checked{{end}} /><span>Readability</span></label>
+            <label class="switch-row" for="highlight"><input class="switch" type="checkbox" id="highlight" name="highlight" value="true" {{if eq (index .CheckboxValues "highlight") "true"}}checked{{end}} /><span>Highlight</span></label>
           </div>
           <div class="drawer-row">
             <label class="drawer-lbl" for="category">Topic</label>
@@ -88,7 +90,7 @@
             </select>
             <input type="hidden" name="set_category" value="true" />
             <button type="submit" class="btn sm panel-save">Save</button>
-            <span class="drawer-meta">Updated {{timeformat .LastFetchedAt}}</span>
+            <span class="drawer-meta">Updated {{shortTime .LastFetchedAt}}</span>
           </div>
         </form>
         {{end}}
@@ -119,7 +121,7 @@
                 <span class="time" title="{{timeformat .PublishAt}}">{{shortTime .PublishAt}}</span>
                 {{if displayContentRead .Content}}
                 <a class="more-btn" href="/article/{{.Uid}}/read?from={{if $.IsFavorites}}favorites{{else}}home{{end}}" data-act="read" title="Reader view (↵)" aria-label="Reader view">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
                 </a>
                 {{end}}
               </div>

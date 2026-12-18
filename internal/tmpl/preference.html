@@ -16,10 +16,10 @@
         <section class="pref-sect" id="categories">
           <h2>Topics</h2>
           {{if .Categories}}
-          <div class="filter-group" style="margin-bottom: 12px">
+          <div class="filter-row" style="margin-bottom: 12px">
             {{range $cat := .Categories}}
             <span class="fchip">
-              <span class="dot" style="background-color: {{$cat.Color}}"></span>{{$cat.Name}}
+              {{$cat.Name}}
               {{if $cat.Email}}
               <form method="POST" action="/category/delete/{{$cat.Name}}" class="inline">
                 <button type="submit" class="chip-x" data-confirm="×?" title="Delete {{$cat.Name}}" aria-label="Delete {{$cat.Name}}">×</button>
@@ -31,7 +31,7 @@
           {{end}}
           <form method="POST" action="/category/add" class="add-form">
             <input class="input grow" type="text" id="category_name" name="name" required placeholder="New topic name" aria-label="New topic name" />
-            <input class="colorpick" type="color" id="category_color" name="color" value="#111111" aria-label="Topic color" />
+            <input type="hidden" name="color" value="#111111" />
             <button type="submit" class="btn">Add</button>
           </form>
         </section>
@@ -42,12 +42,12 @@
             <div class="frm">
               <label class="k" for="cleanup_expired_days">Expire unread</label>
               <div class="v"><input class="input num" type="number" id="cleanup_expired_days" name="cleanup_expired_days" value="{{.Preference.CleanupExpiredDays}}" min="1" max="365" required /><span class="unit">days</span></div>
-              <span class="k"></span>
-              <div class="v"><label class="fcheck" for="enable_auto_cleanup"><input type="checkbox" id="enable_auto_cleanup" name="enable_auto_cleanup" {{if .Preference.EnableAutoCleanup}}checked{{end}} /> Auto-clean daily</label></div>
+              <span class="k">Auto-clean</span>
+              <div class="v"><label class="switch-row" for="enable_auto_cleanup"><input class="switch" type="checkbox" id="enable_auto_cleanup" name="enable_auto_cleanup" {{if .Preference.EnableAutoCleanup}}checked{{end}} /><span>Run daily</span></label></div>
               <span class="k">Run now</span>
               <div class="v">
-                <button type="button" class="btn sm danger" data-clean="expired">Clean expired</button>
-                <button type="button" class="btn sm danger" data-clean="read">Clean read</button>
+                <button type="button" class="btn sm" data-clean="expired">Clean expired</button>
+                <button type="button" class="btn sm" data-clean="read">Clean read</button>
                 <span class="confirm" id="clean-expired" hidden>
                   <span>Delete unread older than {{.Preference.CleanupExpiredDays}}d?</span>
                   <button type="submit" name="action" value="cleanup_expired" class="btn sm solid-danger">Delete</button>
@@ -65,18 +65,18 @@
           <section class="pref-sect" id="email">
             <h2>Email digest</h2>
             <div class="frm">
-              <span class="k"></span>
-              <div class="v"><label class="fcheck" for="enable_notification"><input type="checkbox" id="enable_notification" name="enable_notification" {{if .Preference.EnableNotification}}checked{{end}} /> Daily SendCloud digest</label></div>
+              <span class="k">Daily email</span>
+              <div class="v"><label class="switch-row" for="enable_notification"><input class="switch" type="checkbox" id="enable_notification" name="enable_notification" {{if .Preference.EnableNotification}}checked{{end}} /><span>Send via SendCloud</span></label></div>
               <label class="k" for="notification_time">Send at</label>
               <div class="v" data-dep="enable_notification"><input class="input time" type="time" id="notification_time" name="notification_time" value="{{.Preference.NotificationTime}}" required /></div>
               <label class="k" for="sendcloud_api_user">API user</label>
-              <div class="v" data-dep="enable_notification"><input class="input" type="text" id="sendcloud_api_user" name="sendcloud_api_user" value="{{.Preference.SendCloudAPIUser}}" /></div>
+              <div class="v" data-dep="enable_notification"><input class="input grow" type="text" id="sendcloud_api_user" name="sendcloud_api_user" value="{{.Preference.SendCloudAPIUser}}" /></div>
               <label class="k" for="sendcloud_api_key">API key</label>
-              <div class="v" data-dep="enable_notification"><input class="input secret" type="password" id="sendcloud_api_key" name="sendcloud_api_key" value="{{.Preference.SendCloudAPIKey}}" /><button type="button" class="reveal" data-reveal="sendcloud_api_key" hidden>show</button></div>
+              <div class="v" data-dep="enable_notification"><input class="input grow" type="password" id="sendcloud_api_key" name="sendcloud_api_key" value="{{.Preference.SendCloudAPIKey}}" /><button type="button" class="reveal" data-reveal="sendcloud_api_key" hidden>show</button></div>
               <label class="k" for="sendcloud_from">From</label>
-              <div class="v" data-dep="enable_notification"><input class="input" type="email" id="sendcloud_from" name="sendcloud_from" value="{{.Preference.SendCloudFrom}}" placeholder="noreply@example.com" /></div>
+              <div class="v" data-dep="enable_notification"><input class="input grow" type="email" id="sendcloud_from" name="sendcloud_from" value="{{.Preference.SendCloudFrom}}" placeholder="noreply@example.com" /></div>
               <label class="k" for="sendcloud_from_name">Name</label>
-              <div class="v" data-dep="enable_notification"><input class="input" type="text" id="sendcloud_from_name" name="sendcloud_from_name" value="{{.Preference.SendCloudFromName}}" placeholder="RSSy" /></div>
+              <div class="v" data-dep="enable_notification"><input class="input grow" type="text" id="sendcloud_from_name" name="sendcloud_from_name" value="{{.Preference.SendCloudFromName}}" placeholder="RSSy" /></div>
             </div>
           </section>
 
@@ -88,7 +88,7 @@
               <span class="k">Username</span>
               <div class="v"><code class="inline-code">{{.Email}}</code></div>
               <label class="k" for="greader_password">Password</label>
-              <div class="v"><input class="input secret" type="password" id="greader_password" name="greader_password" value="{{.Preference.GReaderPassword}}" placeholder="Set password for NetNewsWire / Reeder" /><button type="button" class="reveal" data-reveal="greader_password" hidden>show</button></div>
+              <div class="v"><input class="input grow" type="password" id="greader_password" name="greader_password" value="{{.Preference.GReaderPassword}}" placeholder="Set password for NetNewsWire / Reeder" /><button type="button" class="reveal" data-reveal="greader_password" hidden>show</button></div>
             </div>
           </section>
 
@@ -96,12 +96,12 @@
           <section class="pref-sect" id="github">
             <h2>GitHub login <span class="subtle-tag">ADMIN</span></h2>
             <div class="frm">
-              <span class="k"></span>
-              <div class="v"><label class="fcheck" for="enable_github_login"><input type="checkbox" id="enable_github_login" name="enable_github_login" {{if .Preference.EnableGitHubLogin}}checked{{end}} /> Enable GitHub OAuth</label></div>
+              <span class="k">OAuth</span>
+              <div class="v"><label class="switch-row" for="enable_github_login"><input class="switch" type="checkbox" id="enable_github_login" name="enable_github_login" {{if .Preference.EnableGitHubLogin}}checked{{end}} /><span>Enable GitHub login</span></label></div>
               <label class="k" for="github_client_id">Client ID</label>
-              <div class="v" data-dep="enable_github_login"><input class="input" type="text" id="github_client_id" name="github_client_id" value="{{.Preference.GitHubClientID}}" /></div>
+              <div class="v" data-dep="enable_github_login"><input class="input grow" type="text" id="github_client_id" name="github_client_id" value="{{.Preference.GitHubClientID}}" /></div>
               <label class="k" for="github_secret">Secret</label>
-              <div class="v" data-dep="enable_github_login"><input class="input secret" type="password" id="github_secret" name="github_secret" value="{{.Preference.GitHubSecret}}" /><button type="button" class="reveal" data-reveal="github_secret" hidden>show</button></div>
+              <div class="v" data-dep="enable_github_login"><input class="input grow" type="password" id="github_secret" name="github_secret" value="{{.Preference.GitHubSecret}}" /><button type="button" class="reveal" data-reveal="github_secret" hidden>show</button></div>
             </div>
           </section>
           {{end}}

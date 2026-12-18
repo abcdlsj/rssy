@@ -32,11 +32,11 @@
           </form>
 
           {{$current := .CurrentCategory}}
-          <div class="filter-group" role="group" aria-label="Category" data-feed-chips data-current="{{if $current}}{{$current}}{{else}}all{{end}}" style="margin-top: 12px">
+          <div class="filter-row" role="group" aria-label="Topic" data-feed-chips data-current="{{if $current}}{{$current}}{{else}}all{{end}}" style="margin-top: 12px">
             <button type="button" class="fchip" data-fcat="all">All <span class="n">{{len .AllFeeds}}</span></button>
             <button type="button" class="fchip" data-fcat="inbox">Inbox <span class="n">{{len .InboxFeeds}}</span></button>
             {{range $cat := .Categories}}
-            <button type="button" class="fchip" data-fcat="{{$cat.Name}}"><span class="dot" style="background-color: {{$cat.Color}}"></span>{{$cat.Name}} <span class="n">{{len (index $.CategoryFeeds $cat.Name)}}</span></button>
+            <button type="button" class="fchip" data-fcat="{{$cat.Name}}">{{$cat.Name}} <span class="n">{{len (index $.CategoryFeeds $cat.Name)}}</span></button>
             {{end}}
           </div>
         </div>
@@ -70,9 +70,9 @@
 
             <form method="POST" action="/feed/{{$feed.ID}}/update" class="feed-drawer" id="panel-{{$feed.ID}}" data-feed-panel="{{$feed.ID}}">
               <div class="drawer-checks">
-                <label class="fcheck" for="hide-{{$feed.ID}}"><input type="checkbox" id="hide-{{$feed.ID}}" name="hide_unread" value="true" {{if $feed.HideUnread}}checked{{end}} /> Hide from Unreads</label>
-                <label class="fcheck" for="r5-{{$feed.ID}}"><input type="checkbox" id="r5-{{$feed.ID}}" name="enable_readability" value="true" {{if $feed.EnableReadability}}checked{{end}} /> Readability</label>
-                <label class="fcheck" for="hl-{{$feed.ID}}"><input type="checkbox" id="hl-{{$feed.ID}}" name="highlight" value="true" {{if $feed.Highlight}}checked{{end}} /> Highlight</label>
+                <label class="switch-row" for="hide-{{$feed.ID}}"><input class="switch" type="checkbox" id="hide-{{$feed.ID}}" name="hide_unread" value="true" {{if $feed.HideUnread}}checked{{end}} /><span>Hide from Unreads</span></label>
+                <label class="switch-row" for="r5-{{$feed.ID}}"><input class="switch" type="checkbox" id="r5-{{$feed.ID}}" name="enable_readability" value="true" {{if $feed.EnableReadability}}checked{{end}} /><span>Readability</span></label>
+                <label class="switch-row" for="hl-{{$feed.ID}}"><input class="switch" type="checkbox" id="hl-{{$feed.ID}}" name="highlight" value="true" {{if $feed.Highlight}}checked{{end}} /><span>Highlight</span></label>
               </div>
               <div class="drawer-row">
                 <label class="drawer-lbl" for="cat-{{$feed.ID}}">Topic</label>

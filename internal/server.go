@@ -444,9 +444,10 @@ func ServerRouter() *gin.Engine {
 
 		articles := getFavoriteArticles(email)
 		c.HTML(http.StatusOK, "articles.html", gin.H{
-			"Articles": articles,
-			"SiteURL":  SiteURL,
-			"Headline": "Favorites",
+			"Articles":    articles,
+			"SiteURL":     SiteURL,
+			"Headline":    "Starred",
+			"IsFavorites": true,
 		})
 	})
 

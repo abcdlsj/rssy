@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     {{template "head" .}}
-    {{if and .Loading (not .Items)}}
+    {{if and .Loading (not .Items) (not .ErrorMessage)}}
     <meta http-equiv="refresh" content="6" />
     {{end}}
   </head>
@@ -27,16 +27,13 @@
         {{if .Notice}}<div data-toast="{{.Notice}}" data-strip="added" hidden></div>{{end}}
 
         <div class="sheet-pad">
-          {{if .ErrorMessage}}<div class="banner error">{{.ErrorMessage}}</div>{{end}}
-          {{if and .Loading (not .Items)}}<div class="banner">Loading routes from {{.RSSHubURL}}…</div>{{end}}
-
           <form method="GET" action="/explore" class="add-form">
             <input class="input grow" id="explore-q" type="search" name="q" value="{{.Query}}" placeholder="Search RSSHub routes, e.g. github, bilibili" aria-label="Search RSSHub routes" />
             <input type="hidden" name="category" value="{{.Category}}" />
             <button class="btn" type="submit">Search</button>
           </form>
 
-          <div class="filter-group" role="group" aria-label="Category" style="margin-top: 12px">
+          <div class="filter-row" role="group" aria-label="Category" style="margin-top: 12px">
             <a class="fchip{{if eq .Category "featured"}} active{{end}}" href="/explore?category=featured{{if .Query}}&q={{.Query}}{{end}}">Featured</a>
             <a class="fchip{{if eq .Category "all"}} active{{end}}" href="/explore?category=all{{if .Query}}&q={{.Query}}{{end}}">All</a>
             {{range .Categories}}
@@ -74,7 +71,18 @@
 
         {{if eq (len .Items) 0}}
         <div class="empty-state">
-          <p>{{if .Loading}}Loading…{{else if .Query}}No routes match “{{.Query}}”.{{else}}No routes in this category.{{end}}</p>
+          {{if .ErrorMessage}}
+            <p class="empty-err">{{.ErrorMessage}}</p>
+            <form method="POST" action="/explore/refresh" style="margin-top: 12px">
+              <button type="submit" class="btn sm">Retry</button>
+            </form>
+          {{else if .Loading}}
+            <p>Loading routes from {{.RSSHubURL}}…</p>
+          {{else if .Query}}
+            <p>No routes match “{{.Query}}”.</p>
+          {{else}}
+            <p>No routes in this category.</p>
+          {{end}}
         </div>
         {{end}}
 
