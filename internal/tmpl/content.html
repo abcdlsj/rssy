@@ -12,21 +12,13 @@
 
     <div class="stage-wrap">
       <header class="stage-header">
-        <a class="hdr-back" href="{{$back}}" data-back title="Back (esc)" aria-label="Back to {{$backLabel}}">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-        </a>
+        <a class="hdr-back" href="{{$back}}" data-back title="Back (esc)" aria-label="Back to {{$backLabel}}">{{template "ic-chevron-left"}}</a>
         <div class="stage-title">{{.Article.Name}}</div>
         <div class="stage-right">
           <form method="POST" action="/article/{{.Article.Uid}}/favorite" class="inline">
-            <button type="submit" class="hdr-icon{{if .Article.Favorite}} active{{end}}" data-reader-fav="{{.Article.Uid}}" title="Star (f)" aria-label="Star">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="{{if .Article.Favorite}}currentColor{{else}}none{{end}}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 20.5s-7-4.4-9-8.8C1.5 8.4 3.6 5 7 5c1.9 0 3.4 1 5 2.7C13.6 6 15.1 5 17 5c3.4 0 5.5 3.4 4 6.7-2 4.4-9 8.8-9 8.8Z"/>
-              </svg>
-            </button>
+            <button type="submit" class="hdr-icon{{if .Article.Favorite}} active{{end}}" data-reader-fav="{{.Article.Uid}}" title="Star (f)" aria-label="Star">{{if .Article.Favorite}}{{template "ic-heart-filled"}}{{else}}{{template "ic-heart"}}{{end}}</button>
           </form>
-          <a class="hdr-icon" href="{{.Article.Link}}" target="_blank" rel="noopener" data-orig title="Open original (o)" aria-label="Open original">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
-          </a>
+          <a class="hdr-icon" href="{{.Article.Link}}" target="_blank" rel="noopener" data-orig title="Open original (o)" aria-label="Open original">{{template "ic-arrow-up-right"}}</a>
         </div>
       </header>
 
