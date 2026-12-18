@@ -42,6 +42,20 @@
   </div>
   {{end}}
 
+  {{if and .IsStream .Sources}}
+  <div class="nav-group" role="group" aria-label="Sources">
+    <div class="nav-lbl">Sources</div>
+    <button type="button" class="nav-item active" data-buz-src="all">
+      <span class="topic-dot"></span><span>All sources</span><span class="cnt" data-buz-cnt="all">{{.ItemCount}}</span>
+    </button>
+    {{range $src := .Sources}}
+    <button type="button" class="nav-item" data-buz-src="{{$src.ID}}">
+      <span class="topic-dot"></span><span>{{$src.Title}}</span><span class="cnt" data-buz-cnt="{{$src.ID}}">{{$src.Count}}</span>
+    </button>
+    {{end}}
+  </div>
+  {{end}}
+
   <div class="side-foot">
     <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Theme: System" title="Theme: System">
       <span class="t-ic" data-theme-icon="system">{{template "ic-sun-moon"}}</span>

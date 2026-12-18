@@ -272,6 +272,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   color: var(--subtle);
   font-weight: 450;
   padding: 2px 0;
+  text-decoration: none;
   transition: color 0.12s;
 }
 .time-tab:hover { color: var(--fg); }
@@ -561,6 +562,45 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   overflow-wrap: anywhere;
 }
 .lead-title:hover { opacity: 0.78; }
+
+/* ---- Buzzing Recommended Stream ---- */
+.buz-orig {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--subtle);
+  margin: -4px 0 8px;
+  overflow-wrap: anywhere;
+}
+.buz-snippet {
+  font-size: 14.5px;
+  color: var(--muted);
+}
+.buz-media {
+  display: block;
+  margin: 10px 0 2px;
+}
+.buz-img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+.buz-stat {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
+}
+.buz-discuss {
+  font-size: 12px;
+}
 
 /* ---- Inline Rich-Text Prose ---- */
 .prose {

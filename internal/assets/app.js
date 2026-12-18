@@ -629,13 +629,104 @@
     });
   });
 
-  $$("[data-sg]").forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      var i = chip.getAttribute("data-sg");
-      $$("[data-sg]").forEach(function (c) { c.classList.toggle("active", c === chip); });
-      $$("[data-sgroup]").forEach(function (g) { g.hidden = g.getAttribute("data-sgroup") !== i; });
+  // =====================================================================
+  // Buzzing Recommended Stream
+  // =====================================================================
+  var buzList = $("[data-buz-list]");
+  if (buzList) {
+    var buzSource = "all";
+    var buzItems = $$(".buz-item", buzList);
+    var buzEmpty = $("#buz-empty");
+
+    var HEART_EMPTY = '<svg class="ki" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.4L3.548 13.131A5.15 5.15 0 1 1 12 7.718A5.15 5.15 0 1 1 20.452 13.131Z"/></svg>';
+    var HEART_FULL = '<svg class="ki" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.4L3.548 13.131A5.15 5.15 0 1 1 12 7.718A5.15 5.15 0 1 1 20.452 13.131Z" fill="currentColor" stroke="currentColor"/></svg>';
+
+    function syncBuzView() {
+      var vis = 0;
+      var counts = { all: 0 };
+      buzItems.forEach(function (el) {
+        if (el.dataset.dismissed === "1") {
+          el.hidden = true;
+          return;
+        }
+        var src = el.getAttribute("data-source") || "";
+        counts.all++;
+        counts[src] = (counts[src] || 0) + 1;
+        var show = buzSource === "all" || src === buzSource;
+        el.hidden = !show;
+        if (show) vis++;
+      });
+      $$("[data-buz-cnt]").forEach(function (c) {
+        var k = c.getAttribute("data-buz-cnt");
+        c.textContent = counts[k] || "";
+      });
+      if (buzEmpty) buzEmpty.hidden = vis > 0;
+    }
+
+    function sendBuzFeedback(el, action) {
+      return post("/stream/feedback", {
+        id: el.getAttribute("data-buz-id") || "",
+        action: action,
+        source: el.getAttribute("data-source") || "",
+        category: el.getAttribute("data-category") || "",
+        tags: el.getAttribute("data-tags") || "",
+        title: el.getAttribute("data-title") || "",
+      });
+    }
+
+    $$("[data-buz-src]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        buzSource = btn.getAttribute("data-buz-src") || "all";
+        $$("[data-buz-src]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+        syncBuzView();
+      });
     });
-  });
+
+    buzList.addEventListener("click", function (e) {
+      var actBtn = e.target.closest("[data-buz-act]");
+      if (actBtn) {
+        var card = actBtn.closest(".buz-item");
+        if (!card) return;
+        var act = actBtn.getAttribute("data-buz-act");
+        if (act === "like") {
+          var liked = card.getAttribute("data-liked") === "1";
+          var next = !liked;
+          card.setAttribute("data-liked", next ? "1" : "0");
+          actBtn.classList.toggle("active", next);
+          actBtn.innerHTML = next ? HEART_FULL : HEART_EMPTY;
+          sendBuzFeedback(card, next ? "like" : "unlike")
+            .then(function () { if (next) toast("More like this in For You"); })
+            .catch(fail);
+        } else if (act === "dismiss") {
+          card.dataset.dismissed = "1";
+          syncBuzView();
+          sendBuzFeedback(card, "dismiss").catch(fail);
+          toast("Less like this", function () {
+            delete card.dataset.dismissed;
+            syncBuzView();
+            sendBuzFeedback(card, "undo_dismiss").catch(fail);
+          });
+        }
+        return;
+      }
+
+      var openLink = e.target.closest("[data-buz-open]");
+      if (openLink) {
+        var openCard = openLink.closest(".buz-item");
+        if (openCard) sendBuzFeedback(openCard, "open").catch(function () {});
+      }
+    });
+
+    var buzRefresh = $("[data-buz-refresh]");
+    if (buzRefresh) {
+      buzRefresh.addEventListener("click", function () {
+        buzRefresh.disabled = true;
+        post("/stream/refresh")
+          .then(function () { location.reload(); })
+          .catch(function () { buzRefresh.disabled = false; fail(); });
+      });
+    }
+  }
 
   // =====================================================================
   // Preferences

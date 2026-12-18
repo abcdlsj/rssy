@@ -10,43 +10,84 @@
         <header class="stream-hdr">
           <div class="hdr-left">
             <span class="hdr-title">Buzzing</span>
+            <div class="time-tabs" role="group" aria-label="Sort">
+              <a class="time-tab{{if eq .Sort "foryou"}} active{{end}}" href="/stream?sort=foryou">For You</a>
+              <a class="time-tab{{if eq .Sort "hot"}} active{{end}}" href="/stream?sort=hot">Hot</a>
+              <a class="time-tab{{if eq .Sort "latest"}} active{{end}}" href="/stream?sort=latest">Latest</a>
+            </div>
+          </div>
+          <div class="hdr-ops">
+            <button type="button" class="icon-btn" data-buz-refresh title="Refresh Buzzing" aria-label="Refresh Buzzing">
+              {{template "ic-rotate-cw"}}
+            </button>
           </div>
         </header>
 
-        {{if .Groups}}
-          {{if gt (len .Groups) 1}}
-          <div class="sub-strip" role="group" aria-label="Source">
-            {{range $i, $g := .Groups}}
-            <button type="button" class="fchip{{if eq $i 0}} active{{end}}" data-sg="{{$i}}">{{$g.Title}} <span class="n">{{len $g.Items}}</span></button>
-            {{end}}
-          </div>
-          {{end}}
+        {{if .Posts}}
+        <div class="feed-stream" data-buz-list>
+          {{range .Posts}}
+          <article class="post buz-item"
+            data-buz-id="{{.ID}}"
+            data-source="{{.SourceID}}"
+            data-category="{{.Category}}"
+            data-tags="{{.TagsCSV}}"
+            data-title="{{.Title}} {{.OrigTitle}}"
+            data-liked="{{if .Liked}}1{{else}}0{{end}}">
 
-          {{range $i, $g := .Groups}}
-          <div class="feed-stream" data-sgroup="{{$i}}" {{if ne $i 0}}hidden{{end}}>
-            {{range $g.Items}}
-            <article class="post">
-              <div class="meta">
-                <span class="badge {{avatarTone $g.Title}}">{{feedInitials $g.Title}}</span>
-                <span class="author">{{$g.Title}}</span>
-                <span class="dot">·</span>
-                <span class="time">{{buzShortTime .Time}}</span>
-              </div>
-              <a class="link-preview" href="{{.Link}}" target="_blank" rel="noopener">
-                <div class="lp-main">
-                  <div class="lp-host">{{hostOf .Link}}</div>
-                  <div class="lp-title">{{.Title}}</div>
-                </div>
-                <span class="lp-arrow">{{template "ic-arrow-up-right"}}</span>
-              </a>
-            </article>
+            <div class="meta">
+              <span class="badge {{avatarTone .SourceTitle}}" title="{{.SourceTitle}}">{{feedInitials .SourceTitle}}</span>
+              <span class="author">{{.SourceTitle}}</span>
+              <span class="dot">·</span>
+              <span class="time" title="{{timeformat .PublishedAt}}">{{shortTime .PublishedAt}}</span>
+              {{if .Category}}<span class="tag">{{.Category}}</span>{{end}}
+            </div>
+
+            <a class="lead-title" href="{{.URL}}" target="_blank" rel="noopener" data-buz-open>{{.Title}}</a>
+            {{if .OrigTitle}}
+            <div class="buz-orig">{{.OrigTitle}}</div>
             {{end}}
-          </div>
+            {{if .Snippet}}
+            <div class="prose buz-snippet"><p>{{.Snippet}}</p></div>
+            {{end}}
+            {{if .Image}}
+            <a class="buz-media" href="{{.URL}}" target="_blank" rel="noopener" data-buz-open>
+              <img class="buz-img" src="{{.Image}}" alt="" loading="lazy" />
+            </a>
+            {{end}}
+
+            <div class="actions">
+              <button type="button" class="act{{if .Liked}} active{{end}}" data-buz-act="like" title="More like this" aria-label="More like this">
+                {{if .Liked}}{{template "ic-heart-filled"}}{{else}}{{template "ic-heart"}}{{end}}
+              </button>
+              <button type="button" class="act" data-buz-act="dismiss" title="Less like this" aria-label="Less like this">
+                {{template "ic-x"}}
+              </button>
+              {{if or (gt .Score 0) (gt .NumComments 0)}}
+              <span class="buz-stat">
+                {{if gt .Score 0}}{{.Score}} pts{{end}}{{if and (gt .Score 0) (gt .NumComments 0)}} · {{end}}{{if gt .NumComments 0}}{{.NumComments}} comments{{end}}
+              </span>
+              {{end}}
+              {{if .DiscussURL}}
+              <a class="act buz-discuss" href="{{.DiscussURL}}" target="_blank" rel="noopener" data-buz-open title="Discussion">
+                <span>Discuss</span>
+              </a>
+              {{end}}
+              <a class="act right" href="{{.URL}}" target="_blank" rel="noopener" data-buz-open title="Open original">
+                <span>{{hostOf .URL}}</span>
+                {{template "ic-arrow-up-right"}}
+              </a>
+            </div>
+          </article>
           {{end}}
+        </div>
+
+        <div class="empty-state" id="buz-empty" hidden>
+          <p>Nothing left in this view.</p>
+        </div>
         {{else}}
-          <div class="empty-state">
-            <p>Nothing in Buzzing right now.</p>
-          </div>
+        <div class="empty-state">
+          <p>Nothing in Buzzing right now.</p>
+        </div>
         {{end}}
       </main>
     </div>

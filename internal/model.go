@@ -42,7 +42,7 @@ func init() {
 	}
 
 	if autoMigrate {
-		err = db.AutoMigrate(&Article{}, &Feed{}, &UserPreference{}, &Category{}, &ExploreCache{})
+		err = db.AutoMigrate(&Article{}, &Feed{}, &UserPreference{}, &Category{}, &ExploreCache{}, &AffinityWeight{}, &BuzzingFeedback{})
 		if err != nil {
 			log.Fatal(err)
 		}

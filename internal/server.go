@@ -544,24 +544,59 @@ func ServerRouter() *gin.Engine {
 
 	r.GET("/stream", checklogin, func(c *gin.Context) {
 		email := c.GetString("email")
-
 		if email == "" {
 			c.String(http.StatusBadRequest, "invalid request")
 			return
 		}
 
-		buzzingFeed := getBuzzingFeedEvery12Hours()
-		items := 0
-		for _, g := range buzzingFeed.Groups {
-			items += len(g.Items)
+		sortMode := strings.ToLower(strings.TrimSpace(c.Query("sort")))
+		if sortMode != "hot" && sortMode != "latest" {
+			sortMode = "foryou"
 		}
+
+		buzzingFeed := getBuzzingFeed(false)
+		rawPosts := flattenBuzzingFeed(buzzingFeed, time.Now())
+		profile := loadUserProfile(email)
+		feedback := loadBuzzingFeedbackMap(email)
+		posts := rankBuzzingPosts(rawPosts, profile, feedback, sortMode)
+		sources := collectBuzzingSources(posts)
 
 		c.HTML(http.StatusOK, "stream.html", gin.H{
 			"SiteURL":       SiteURL,
-			"Groups":        buzzingFeed.Groups,
-			"ItemCount":     items,
+			"IsStream":      true,
+			"Sort":          sortMode,
+			"Posts":         posts,
+			"Sources":       sources,
+			"ItemCount":     len(posts),
 			"LastFetchTime": globalBuzzingFeedUpdatedAt.Unix(),
 		})
+	})
+
+	r.POST("/stream/feedback", checklogin, func(c *gin.Context) {
+		email := c.GetString("email")
+		if email == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"ok": false})
+			return
+		}
+		req := BuzzingFeedbackRequest{
+			ItemID:   strings.TrimSpace(c.PostForm("id")),
+			Action:   strings.TrimSpace(c.PostForm("action")),
+			Source:   strings.TrimSpace(c.PostForm("source")),
+			Category: strings.TrimSpace(c.PostForm("category")),
+			Tags:     strings.TrimSpace(c.PostForm("tags")),
+			Title:    strings.TrimSpace(c.PostForm("title")),
+		}
+		liked, dismissed, err := recordBuzzingFeedback(email, req)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"ok": false, "error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"ok": true, "liked": liked, "dismissed": dismissed})
+	})
+
+	r.POST("/stream/refresh", checklogin, func(c *gin.Context) {
+		getBuzzingFeed(true)
+		c.JSON(http.StatusOK, gin.H{"ok": true})
 	})
 
 	r.GET("/explore", checklogin, func(c *gin.Context) {
