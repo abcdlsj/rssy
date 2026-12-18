@@ -10,7 +10,6 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/mmcdole/gofeed v1.3.0
 	github.com/russross/blackfriday/v2 v2.1.0
-	github.com/sashabaranov/go-openai v1.28.2
 	golang.org/x/net v0.27.0
 	gorm.io/driver/postgres v1.5.9
 	gorm.io/driver/sqlite v1.5.6

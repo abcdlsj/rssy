@@ -1,5 +1,3 @@
-// RSSy page behaviors. Every page works without this file; it adds in-place
-// actions (no reloads), undo, filters and keyboard shortcuts on top.
 (function () {
   "use strict";
 
@@ -8,239 +6,294 @@
 
   function post(url, data) {
     var body = new URLSearchParams();
-    Object.keys(data || {}).forEach(function (k) {
-      var v = data[k];
-      if (Array.isArray(v)) v.forEach(function (x) { body.append(k, x); });
-      else body.append(k, v);
-    });
+    if (data) {
+      Object.keys(data).forEach(function (k) {
+        var v = data[k];
+        if (Array.isArray(v)) v.forEach(function (x) { body.append(k, x); });
+        else if (v !== undefined && v !== null) body.append(k, String(v));
+      });
+    }
     return fetch(url, {
       method: "POST",
-      headers: { "X-Requested-With": "fetch", "Content-Type": "application/x-www-form-urlencoded" },
-      body: body,
+      headers: {
+        Accept: "application/json",
+        "X-Requested-With": "fetch",
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+      },
+      body: body.toString(),
       credentials: "same-origin",
     }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      var ct = r.headers.get("Content-Type") || "";
+      if (!r.ok) throw new Error(r.status);
+      var ct = r.headers.get("content-type") || "";
       return ct.indexOf("json") >= 0 ? r.json() : {};
     });
   }
 
-  // ---- toast + undo ----
-  var undoFn = null, toastTimer = null;
-  function toast(msg, undo) {
-    var t = $("#toast");
-    if (!t) {
-      t = document.createElement("div");
-      t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status");
-      document.body.appendChild(t);
-    }
-    t.textContent = "";
-    var span = document.createElement("span");
-    span.textContent = msg;
-    t.appendChild(span);
-    undoFn = undo || null;
-    if (undo) {
-      var b = document.createElement("button");
-      b.type = "button"; b.textContent = "Undo (u)";
-      b.onclick = runUndo;
-      t.appendChild(b);
-    }
-    t.hidden = false;
+  // ---- Toast + undo ----
+  var toastEl = $("#toast");
+  var toastTimer, undoFn;
+  function toast(msg, onUndo) {
+    if (!toastEl) return;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.hidden = true; undoFn = null; }, 5000);
-  }
-  function runUndo() {
-    if (!undoFn) return;
-    var fn = undoFn; undoFn = null;
-    var t = $("#toast"); if (t) t.hidden = true;
-    fn();
-  }
-  function fail() { toast("Something went wrong. Reload and try again."); }
-  window.rssy = { toast: toast, post: post };
-
-  // ---- nav ----
-  var path = location.pathname;
-  $$(".navbar a").forEach(function (link) {
-    var href = link.getAttribute("href");
-    var active = href === "/"
-      ? path === "/" || path.indexOf("/category/") === 0 || (path.indexOf("/article/") === 0 && !/[?&]from=favorites/.test(location.search))
-      : path.indexOf(href) === 0 || (href === "/favorites" && path.indexOf("/article/") === 0 && /[?&]from=favorites/.test(location.search));
-    if (href === "/feed" && path.indexOf("/feed/") === 0) active = true;
-    link.classList.toggle("active", active);
-    if (active) link.setAttribute("aria-current", "page");
-  });
-
-  // ---- help ----
-  var help = $("#help");
-  function showHelp() { if (help) help.hidden = false; }
-  $$("[data-act=help]").forEach(function (b) { b.addEventListener("click", showHelp); });
-  if (help) help.addEventListener("click", function (e) { if (e.target === help) help.hidden = true; });
-
-  // ---- server messages ----
-  $$("[data-toast]").forEach(function (el) {
-    var msg = el.getAttribute("data-toast");
-    if (msg) toast(msg);
-    if (el.hasAttribute("data-strip")) {
-      var url = new URL(location.href);
-      el.getAttribute("data-strip").split(",").forEach(function (k) { url.searchParams.delete(k); });
-      history.replaceState({}, "", url);
+    undoFn = onUndo || null;
+    toastEl.textContent = "";
+    toastEl.appendChild(document.createTextNode(msg));
+    if (onUndo) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "Undo";
+      b.addEventListener("click", function () {
+        var fn = undoFn;
+        hideToast();
+        if (fn) fn();
+      });
+      toastEl.appendChild(b);
     }
-  });
+    toastEl.hidden = false;
+    toastTimer = setTimeout(hideToast, onUndo ? 6000 : 2800);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    undoFn = null;
+    if (toastEl) toastEl.hidden = true;
+  }
+  function fail() { toast("Something went wrong. Try again."); }
 
-  // ---- visited links ----
-  function visitedKey(a) { return a.href; }
-  $$(".article-link").forEach(function (a) {
-    try { if (localStorage.getItem(visitedKey(a))) a.classList.add("visited"); } catch (e) {}
-    a.addEventListener("click", function () {
-      try { localStorage.setItem(visitedKey(a), "1"); } catch (e) {}
-      a.classList.add("visited");
+  // Server flash toast
+  var flash = $("[data-toast]");
+  if (flash) {
+    toast(flash.getAttribute("data-toast"));
+    var strip = flash.getAttribute("data-strip");
+    if (strip) {
+      var u = new URL(location.href);
+      u.searchParams.delete(strip);
+      history.replaceState({}, "", u);
+    }
+  }
+
+  // ---- Active nav (desktop rail + mobile bottom bar) ----
+  (function () {
+    var p = location.pathname;
+    var active = "home";
+    if (p.indexOf("/favorites") === 0) active = "favorites";
+    else if (p.indexOf("/feed") === 0 || p.indexOf("/explore") === 0) active = "sources";
+    else if (p.indexOf("/preference") === 0) active = "preference";
+    $$("[data-nav]").forEach(function (el) {
+      el.classList.toggle("active", el.getAttribute("data-nav") === active);
     });
-  });
+  })();
+
+  // ---- Keyboard shortcuts ----
+  var help = $("#help");
+  var closeHelp = $("[data-close-help]");
+  if (closeHelp && help) closeHelp.addEventListener("click", function () { help.close(); });
 
   var keyHandlers = [];
-  var gPending = false;
+  var gWait = false, gTimer;
+  var gMap = { u: "/", t: "/stream", a: "/favorites", f: "/feed", e: "/explore", p: "/preference" };
+
+  function typing(t) {
+    if (!t) return false;
+    var tag = t.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable;
+  }
+
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.matches("input, select, textarea")) { if (e.key === "Escape") e.target.blur(); return; }
-    if (help && !help.hidden) { help.hidden = true; e.preventDefault(); return; }
-    var k = e.key;
-    if (k === "?") { showHelp(); return; }
-    if (gPending) {
-      gPending = false;
-      var dest = { h: "/", f: "/feed", s: "/ai-summary", e: "/explore", p: "/preference" }[k];
-      if (dest) location.href = dest;
+    if (typing(e.target)) {
+      if (e.key === "Escape") e.target.blur();
       return;
     }
-    if (k === "g") { gPending = true; setTimeout(function () { gPending = false; }, 900); return; }
-    if (k === "u" && undoFn) { runUndo(); return; }
-    for (var i = 0; i < keyHandlers.length; i++) if (keyHandlers[i](e) === true) { e.preventDefault(); return; }
+    if (gWait) {
+      gWait = false;
+      clearTimeout(gTimer);
+      var dest = gMap[e.key];
+      if (dest) { e.preventDefault(); location.href = dest; return; }
+    }
+    if (e.key === "g") {
+      gWait = true;
+      gTimer = setTimeout(function () { gWait = false; }, 800);
+      return;
+    }
+    if (e.key === "?") {
+      if (!help) return;
+      e.preventDefault();
+      if (help.open) help.close(); else help.showModal();
+      return;
+    }
+    if (e.key === "u" && undoFn) {
+      e.preventDefault();
+      var fn = undoFn;
+      hideToast();
+      fn();
+      return;
+    }
+    for (var i = 0; i < keyHandlers.length; i++) {
+      if (keyHandlers[i](e)) { e.preventDefault(); return; }
+    }
   });
 
-  // =====================================================================
-  // Article list (home / favorites / category / feed)
-  // =====================================================================
-  var list = $(".article-list");
-  if (list) initList(list);
+  // ---- Filter bar toggle ----
+  var filterBtn = $("[data-toggle-filter]");
+  var filterBar = $("#filter-bar");
+  if (filterBtn && filterBar) {
+    filterBtn.addEventListener("click", function () {
+      filterBar.hidden = !filterBar.hidden;
+      filterBtn.classList.toggle("armed", !filterBar.hidden);
+    });
+  }
 
-  function initList(list) {
-    var page = list.getAttribute("data-page") || "home";
-    var filter = "all";
+  // =====================================================================
+  // Timeline (articles.html)
+  // =====================================================================
+  var list = $("[data-list]");
+  if (list) {
+    var page = list.getAttribute("data-page");
+    var rows = $$(".article-item", list);
+    var st = { time: "all", cat: "all", hidden: !!($("#show-hidden") && $("#show-hidden").checked), hl: false };
     var cur = -1;
-    var showHidden = $("#show_hidden") ? $("#show_hidden").checked : true;
 
-    function rows() { return $$(".article-item", list).filter(function (r) { return !r.classList.contains("removed"); }); }
-    function visibleRows() { return rows().filter(function (r) { return !r.hidden; }); }
-    function matches(r) {
-      if (!showHidden && r.getAttribute("data-hidden") === "1") return false;
-      if (filter === "fav") return r.getAttribute("data-fav") === "1";
-      if (filter !== "all") return r.getAttribute("data-cat") === filter;
+    function rowMatches(r, ignoreTime) {
+      if (r.classList.contains("removed")) return false;
+      if (!st.hidden && r.getAttribute("data-hidden") === "1") return false;
+      if (st.hl && r.getAttribute("data-hl") !== "1") return false;
+      if (st.cat !== "all") {
+        var rc = r.getAttribute("data-category") || "";
+        if (st.cat === "inbox" ? rc !== "" : rc !== st.cat) return false;
+      }
+      if (!ignoreTime && st.time !== "all" && r.getAttribute("data-time") !== st.time) return false;
       return true;
     }
-    function base() { return rows().filter(function (r) { return showHidden || r.getAttribute("data-hidden") !== "1"; }); }
 
-    function refresh() {
-      rows().forEach(function (r) { r.hidden = !matches(r); });
-      $$(".timeline-divider", list).forEach(function (d) {
-        var g = d.getAttribute("data-group");
-        var n = visibleRows().filter(function (r) { return r.getAttribute("data-group") === g; }).length;
-        d.hidden = n === 0;
-        var c = $(".n", d); if (c) c.textContent = n;
-      });
-      var b = base();
-      var count = $("#list-count"); if (count) count.textContent = page === "favorites" ? rows().length : b.length;
-      $$("[data-filter]").forEach(function (chip) {
-        var f = chip.getAttribute("data-filter");
-        var n = f === "all" ? b.length
-          : f === "fav" ? b.filter(function (r) { return r.getAttribute("data-fav") === "1"; }).length
-          : b.filter(function (r) { return r.getAttribute("data-cat") === f; }).length;
-        var nEl = $(".n", chip); if (nEl) nEl.textContent = n;
-        chip.hidden = f !== "all" && n === 0 && filter !== f;
-        chip.classList.toggle("active", f === filter);
-        chip.setAttribute("aria-pressed", f === filter ? "true" : "false");
-      });
-      var hn = $("#hidden-count");
-      if (hn) {
-        var hc = rows().filter(function (r) { return r.getAttribute("data-hidden") === "1"; }).length;
-        hn.textContent = hc;
-        hn.closest("form").hidden = hc === 0 && !showHidden;
-      }
-      var vis = visibleRows();
-      var all = $("[data-act=allread]");
-      if (all) {
-        all.disabled = vis.filter(function (r) { return r.getAttribute("data-read") !== "1"; }).length === 0;
-        $(".lbl", all).textContent = filter === "all" && vis.length === base().length ? "all" : vis.length;
-      }
-      var empty = $("#list-empty"); if (empty) empty.hidden = vis.length !== 0;
-      if (cur >= vis.length) cur = vis.length - 1;
-      paintCur(false);
+    function visibleRows() {
+      return rows.filter(function (r) { return !r.hidden && !r.classList.contains("removed"); });
     }
 
     function paintCur(scroll) {
       var vis = visibleRows();
-      rows().forEach(function (r) { r.classList.remove("cur"); });
-      if (cur >= 0 && vis[cur]) {
-        vis[cur].classList.add("cur");
-        if (scroll) vis[cur].scrollIntoView({ block: "nearest" });
+      rows.forEach(function (r) { r.classList.remove("cur"); });
+      if (cur < 0 || cur >= vis.length) { cur = -1; return; }
+      vis[cur].classList.add("cur");
+      if (scroll) vis[cur].scrollIntoView({ block: "nearest" });
+    }
+
+    function refresh() {
+      var vis = 0;
+      var tCounts = { all: 0, recent: 0, week: 0, older: 0 };
+      rows.forEach(function (r) {
+        if (rowMatches(r, true)) {
+          tCounts.all++;
+          var tc = r.getAttribute("data-time");
+          if (tCounts[tc] !== undefined) tCounts[tc]++;
+        }
+        var ok = rowMatches(r, false);
+        r.hidden = !ok;
+        if (ok) vis++;
+      });
+      Object.keys(tCounts).forEach(function (k) {
+        var el = $("[data-count-time=" + k + "]");
+        if (el) el.textContent = tCounts[k];
+      });
+      var empty = $("#empty");
+      if (empty) empty.hidden = vis !== 0;
+
+      var markAll = $("[data-act=mark-all]");
+      if (markAll) markAll.hidden = vis === 0;
+
+      if (filterBtn) {
+        var filtered = st.time !== "all" || st.cat !== "all" || st.hl || st.hidden;
+        filterBtn.classList.toggle("has-filter", filtered);
       }
+
+      if (cur >= vis) cur = vis - 1;
+      paintCur(false);
     }
 
-    // filter chips
-    $$("[data-filter]").forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        filter = chip.getAttribute("data-filter");
-        cur = -1; closeConfirm(); refresh();
+    $$("[data-time]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        st.time = b.getAttribute("data-time");
+        $$("[data-time]").forEach(function (x) { x.classList.toggle("active", x === b); });
+        refresh();
       });
-    });
-    var sh = $("#show_hidden");
-    if (sh) sh.addEventListener("change", function () {
-      showHidden = sh.checked; cur = -1; refresh();
-      var url = new URL(location.href);
-      if (showHidden) url.searchParams.set("show_hidden", "true"); else url.searchParams.delete("show_hidden");
-      history.replaceState({}, "", url);
     });
 
-    // mark all read
-    var allBtn = $("[data-act=allread]"), confirmBox = $("#allread-confirm");
-    function closeConfirm() { if (confirmBox) { confirmBox.hidden = true; allBtn.hidden = false; } }
-    if (allBtn && confirmBox) {
-      allBtn.addEventListener("click", function () {
-        var n = visibleRows().filter(function (r) { return r.getAttribute("data-read") !== "1"; }).length;
-        $(".q", confirmBox).textContent = "Mark " + n + " as read?";
-        allBtn.hidden = true; confirmBox.hidden = false;
-        $("[data-act=allyes]", confirmBox).focus();
+    $$("[data-cat]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        st.cat = b.getAttribute("data-cat");
+        $$("[data-cat]").forEach(function (x) { x.classList.toggle("active", x === b); });
+        refresh();
       });
-      $("[data-act=allno]", confirmBox).addEventListener("click", closeConfirm);
-      $("[data-act=allyes]", confirmBox).addEventListener("click", function () {
-        var target = visibleRows().filter(function (r) { return r.getAttribute("data-read") !== "1"; });
-        var uids = target.map(function (r) { return r.getAttribute("data-uid"); });
-        closeConfirm();
-        post("/articles/mark", { uid: uids, read: "true" }).then(function () {
-          target.forEach(function (r) { r.classList.add("removed"); r.hidden = true; });
-          cur = -1; refresh();
-          toast(uids.length + " marked read", function () {
-            post("/articles/mark", { uid: uids, read: "false" }).then(function () {
-              target.forEach(function (r) { r.classList.remove("removed", "gone"); });
-              refresh();
-            }).catch(fail);
-          });
-        }).catch(fail);
-      });
-    }
+    });
+
+    var sh = $("#show-hidden");
+    if (sh) sh.addEventListener("change", function () { st.hidden = sh.checked; refresh(); });
+    var hl = $("#only-hl");
+    if (hl) hl.addEventListener("change", function () { st.hl = hl.checked; refresh(); });
 
     function markDone(r) {
       var uid = r.getAttribute("data-uid");
-      var title = $(".article-link", r).textContent.trim();
-      r.classList.add("gone");
+      r.classList.add("removed");
+      r.hidden = true;
+      refresh();
       post("/article/" + encodeURIComponent(uid) + "/mark", { read: "true" }).then(function () {
-        setTimeout(function () {
-          r.classList.add("removed"); r.hidden = true; refresh();
-          toast("Read: " + (title.length > 30 ? title.slice(0, 30) + "…" : title), function () {
-            post("/article/" + encodeURIComponent(uid) + "/mark", { read: "false" }).then(function () {
-              r.classList.remove("removed", "gone"); refresh();
+        toast("Marked read", function () {
+          post("/article/" + encodeURIComponent(uid) + "/mark", { read: "false" }).then(function () {
+            r.classList.remove("removed");
+            r.hidden = false;
+            refresh();
+          }).catch(fail);
+        });
+      }).catch(function () {
+        r.classList.remove("removed");
+        r.hidden = false;
+        refresh();
+        fail();
+      });
+    }
+
+    var markAllBtn = $("[data-act=mark-all]");
+    if (markAllBtn) {
+      var maArmed = false, maTimer;
+      markAllBtn.addEventListener("click", function () {
+        var vis = visibleRows();
+        if (!vis.length) return;
+        if (!maArmed) {
+          maArmed = true;
+          markAllBtn.classList.add("armed");
+          toast("Click ✓✓ again to mark " + vis.length + " read");
+          clearTimeout(maTimer);
+          maTimer = setTimeout(function () {
+            maArmed = false;
+            markAllBtn.classList.remove("armed");
+          }, 3500);
+          return;
+        }
+        maArmed = false;
+        clearTimeout(maTimer);
+        markAllBtn.classList.remove("armed");
+        var uids = vis.map(function (r) { return r.getAttribute("data-uid"); });
+        vis.forEach(function (r) { r.classList.add("removed"); r.hidden = true; });
+        refresh();
+        post("/articles/mark", { uid: uids, read: "true" }).then(function () {
+          toast("Marked " + uids.length + " read", function () {
+            post("/articles/mark", { uid: uids, read: "false" }).then(function () {
+              vis.forEach(function (r) { r.classList.remove("removed"); r.hidden = false; });
+              refresh();
             }).catch(fail);
           });
-        }, 160);
-      }).catch(function () { r.classList.remove("gone"); fail(); });
+        }).catch(function () {
+          vis.forEach(function (r) { r.classList.remove("removed"); r.hidden = false; });
+          refresh();
+          fail();
+        });
+      });
+    }
+
+    function paintFavBtn(b, on) {
+      if (!b) return;
+      b.classList.toggle("active", on);
+      var svg = $("svg", b);
+      if (svg) svg.setAttribute("fill", on ? "currentColor" : "none");
     }
 
     function toggleFav(r, quiet) {
@@ -248,12 +301,13 @@
       post("/article/" + encodeURIComponent(uid) + "/favorite", {}).then(function (res) {
         var on = !!res.favorite;
         r.setAttribute("data-fav", on ? "1" : "0");
-        var b = $("[data-act=fav]", r);
-        if (b) { b.textContent = on ? "(-fav)" : "(+fav)"; b.classList.toggle("on", on); }
-        var star = $(".star", r); if (star) star.hidden = !on;
-        if (page === "favorites" && !on) { r.classList.add("removed"); r.hidden = true; }
+        paintFavBtn($("[data-act=fav]", r), on);
+        if (page === "favorites" && !on) {
+          r.classList.add("removed");
+          r.hidden = true;
+        }
         refresh();
-        if (!quiet) toast(on ? "Added to favorites" : "Removed from favorites", function () { toggleFav(r, true); });
+        if (!quiet) toast(on ? "Starred" : "Removed from Starred", function () { toggleFav(r, true); });
       }).catch(fail);
     }
 
@@ -261,12 +315,20 @@
       var t = e.target.closest("[data-act]");
       var r = e.target.closest(".article-item");
       if (!r) return;
-      cur = visibleRows().indexOf(r); paintCur(false);
+      cur = visibleRows().indexOf(r);
+      paintCur(false);
       if (!t) return;
       var act = t.getAttribute("data-act");
       if (act === "done") { e.preventDefault(); markDone(r); }
       else if (act === "fav") { e.preventDefault(); toggleFav(r); }
-      else if (act === "open" || act === "title") { r.classList.add("seen"); }
+      else if (act === "open") { r.classList.add("seen"); }
+      else if (act === "expand") {
+        e.preventDefault();
+        var prose = $(".prose", r);
+        if (!prose) return;
+        var expanded = !prose.classList.toggle("prose-clamped");
+        t.textContent = expanded ? "Show less" : "Show more";
+      }
     });
 
     keyHandlers.push(function (e) {
@@ -276,11 +338,21 @@
       if (k === "k") { cur = Math.max(0, cur - 1); paintCur(true); return true; }
       var r = vis[cur];
       if (!r) return false;
-      if (k === "Enter") { var rd = $("[data-act=read]", r) || $(".article-link", r); rd.click(); return true; }
-      if (k === "o") { $(".article-link", r).click(); return true; }
+      if (k === "Enter") { var rd = $("[data-act=read]", r) || $(".article-link", r); if (rd) rd.click(); return true; }
+      if (k === "o") { var lnk = $(".article-link", r); if (lnk) lnk.click(); return true; }
       if (k === "f") { toggleFav(r); return true; }
       if (k === "e" && $("[data-act=done]", r)) { markDone(r); return true; }
       return false;
+    });
+
+    // Drop unnecessary clamping when rendered prose already fits
+    $$(".prose-clamped", list).forEach(function (prose) {
+      if (prose.scrollHeight <= prose.clientHeight + 8) {
+        prose.classList.remove("prose-clamped");
+        var r = prose.closest(".article-item");
+        var btn = r && $("[data-act=expand]", r);
+        if (btn) btn.hidden = true;
+      }
     });
 
     refresh();
@@ -304,15 +376,17 @@
         var item = panel.closest(".feed-item");
         if (item) {
           if (cat) item.setAttribute("data-category", cat.value);
-          var hid = $(".is-hidden", item); var hu = $("[name=hide_unread]", panel);
+          var hid = $(".is-hidden", item);
+          var hu = $("[name=hide_unread]", panel);
           if (hid && hu) hid.hidden = !hu.checked;
         }
       }).catch(fail);
     }
     $$("input[type=checkbox], select", panel).forEach(function (el) {
-      el.addEventListener("change", function () { save(el.tagName === "SELECT" ? "Category saved" : "Saved"); });
+      el.addEventListener("change", function () { save(el.tagName === "SELECT" ? "Topic saved" : "Saved"); });
     });
-    var noscript = $(".panel-save", panel); if (noscript) noscript.hidden = true;
+    var noscript = $(".panel-save", panel);
+    if (noscript) noscript.hidden = true;
   });
 
   $$("[data-toggle-panel]").forEach(function (b) {
@@ -322,36 +396,46 @@
     b.addEventListener("click", function () {
       if (!panel) return;
       panel.hidden = !panel.hidden;
-      b.textContent = panel.hidden ? "(+edit)" : "(-edit)";
-      b.classList.toggle("on", !panel.hidden);
+      b.classList.toggle("armed", !panel.hidden);
     });
   });
 
   $$("[data-refresh]").forEach(function (b) {
     b.addEventListener("click", function (e) {
       e.preventDefault();
-      var id = b.getAttribute("data-refresh"), label = b.textContent;
-      b.textContent = b.classList.contains("btn") ? "Refreshing…" : "(refreshing…)";
+      var id = b.getAttribute("data-refresh");
       b.disabled = true;
+      b.style.opacity = "0.4";
       post("/feed/" + id + "/refresh", {}).then(function () {
         if (b.hasAttribute("data-reload")) { location.reload(); return; }
-        b.textContent = label; b.disabled = false; toast("Refreshed");
-      }).catch(function () { b.textContent = label; b.disabled = false; fail(); });
+        b.disabled = false;
+        b.style.opacity = "";
+        toast("Refreshed");
+      }).catch(function () {
+        b.disabled = false;
+        b.style.opacity = "";
+        fail();
+      });
     });
   });
 
-  // two-step destructive buttons: <button data-confirm="Remove?"> inside a form
   $$("[data-confirm]").forEach(function (b) {
     var armed = false, label = b.textContent, timer;
     b.addEventListener("click", function (e) {
       if (armed) return;
       e.preventDefault();
-      armed = true; b.textContent = b.getAttribute("data-confirm"); b.classList.add("danger-t");
-      timer = setTimeout(function () { armed = false; b.textContent = label; b.classList.remove("danger-t"); }, 4000);
+      armed = true;
+      b.textContent = b.getAttribute("data-confirm");
+      b.classList.add("danger-t");
+      timer = setTimeout(function () {
+        armed = false;
+        b.textContent = label;
+        b.classList.remove("danger-t");
+      }, 4000);
     });
   });
 
-  // ---- feeds page category chips ----
+  // ---- Feeds page topic chips ----
   var feedChips = $("[data-feed-chips]");
   if (feedChips) {
     var switchCategory = function (category, updateURL) {
@@ -360,12 +444,15 @@
       $$(".feed-item").forEach(function (f) {
         var fc = f.getAttribute("data-category") || "";
         var vis = category === "all" || (category === "inbox" ? fc === "" : fc === category);
-        f.hidden = !vis; if (vis) n++;
+        f.hidden = !vis;
+        if (vis) n++;
       });
-      var empty = $("#feeds-empty"); if (empty) empty.hidden = n !== 0;
+      var empty = $("#feeds-empty");
+      if (empty) empty.hidden = n !== 0;
       if (updateURL) {
         var url = new URL(location.href);
-        if (category === "all") url.searchParams.delete("category"); else url.searchParams.set("category", category);
+        if (category === "all") url.searchParams.delete("category");
+        else url.searchParams.set("category", category);
         history.replaceState({}, "", url);
       }
     };
@@ -377,8 +464,11 @@
 
   var opml = $("#upfile");
   if (opml) {
-    $("[data-act=import]").addEventListener("click", function () { opml.click(); });
-    opml.addEventListener("change", function () { if (opml.files.length) { toast("Importing…"); opml.form.submit(); } });
+    var imp = $("[data-act=import]");
+    if (imp) imp.addEventListener("click", function () { opml.click(); });
+    opml.addEventListener("change", function () {
+      if (opml.files.length) { toast("Importing…"); opml.form.submit(); }
+    });
   }
 
   // =====================================================================
@@ -403,14 +493,14 @@
     }
     var favBtn = $("[data-reader-fav]");
     var setFav = function (on) {
-      favBtn.classList.toggle("on", on);
-      $(".ic", favBtn).textContent = on ? "★" : "☆";
-      $(".txt", favBtn).textContent = on ? "Faved" : "Fav";
+      favBtn.classList.toggle("active", on);
+      var svg = $("svg", favBtn);
+      if (svg) svg.setAttribute("fill", on ? "currentColor" : "none");
     };
     var flipFav = function (quiet) {
       post("/article/" + encodeURIComponent(favBtn.getAttribute("data-reader-fav")) + "/favorite", {}).then(function (res) {
         setFav(!!res.favorite);
-        if (!quiet) toast(res.favorite ? "Added to favorites" : "Removed from favorites", function () { flipFav(true); });
+        if (!quiet) toast(res.favorite ? "Starred" : "Removed from Starred", function () { flipFav(true); });
       }).catch(fail);
     };
     if (favBtn) favBtn.addEventListener("click", function (e) { e.preventDefault(); flipFav(false); });
@@ -433,7 +523,8 @@
   $$("form.explore-add").forEach(function (form) {
     form.addEventListener("submit", function () {
       var b = $("button", form);
-      b.disabled = true; b.textContent = "Adding…";
+      b.disabled = true;
+      b.textContent = "Adding…";
     });
   });
 
@@ -466,8 +557,10 @@
 
     $$("[data-dep]", prefs).forEach(function (el) {
       var src = document.getElementById(el.getAttribute("data-dep"));
+      if (!src) return;
       var sync = function () { el.classList.toggle("off", !src.checked); };
-      src.addEventListener("change", sync); sync();
+      src.addEventListener("change", sync);
+      sync();
     });
     $$("[data-reveal]", prefs).forEach(function (b) {
       b.hidden = false;

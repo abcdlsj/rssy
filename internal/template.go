@@ -30,6 +30,15 @@ var (
 			return humanize.Time(time.Unix(t, 0))
 		},
 
+		"shortTime":     shortTime,
+		"buzShortTime":  buzShortTime,
+		"feedInitials":  feedInitials,
+		"avatarTone":    avatarTone,
+		"hostOf":        hostOf,
+		"richBody":      sanitizeArticleHTML,
+		"hasRichBody":   hasRichBody,
+		"isLongArticle": isLongArticle,
+
 		"colortext": func(content string, color string) string {
 			return fmt.Sprintf(`<span style="color: %s">%s</span>`, color, content)
 		},
@@ -47,24 +56,6 @@ var (
 
 			html := blackfriday.Run([]byte(content), blackfriday.WithRenderer(renderer), blackfriday.WithExtensions(extensions))
 			return template.HTML(html)
-		},
-
-		"summaryNeedsPreview": func(content string) bool {
-			return len([]rune(content)) > 2400
-		},
-
-		"summaryPreview": func(content string) string {
-			const limit = 2400
-			runes := []rune(strings.TrimSpace(content))
-			if len(runes) <= limit {
-				return content
-			}
-
-			preview := string(runes[:limit-1])
-			if paragraphEnd := strings.LastIndex(preview, "\n\n"); paragraphEnd > limit*2/3 {
-				preview = preview[:paragraphEnd]
-			}
-			return strings.TrimSpace(preview) + "…"
 		},
 
 		"displayContentRead": func(content string) bool {

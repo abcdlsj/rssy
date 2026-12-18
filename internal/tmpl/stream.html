@@ -4,42 +4,56 @@
     {{template "head" .}}
   </head>
   <body>
-    <div class="wrap wide">
     {{template "nav" .}}
-    <h1>{{.ItemCount}} items<small>{{len .Groups}} groups · from buzzing.cc</small></h1>
-    <p class="sub">From <a href="https://buzzing.cc/" target="_blank" rel="noopener">buzzing.cc</a> · fetched {{.LastFetchTime | timeformat}}</p>
-
-    <div class="stream">
-      <div class="stream-side">
-        <h2 class="stream-h">Groups</h2>
-        <div class="chips stream-groups" role="group" aria-label="Source">
-          {{range $index, $group := .Groups}}
-          <button type="button" class="chip {{if eq $index 0}}active{{end}}" data-sg="{{$index}}">{{$group.Title}} <span class="n">{{len $group.Items}}</span></button>
-          {{end}}
+    <div class="stage-wrap">
+      <header class="stage-header">
+        <div class="stage-tabs" role="tablist">
+          <a class="stage-tab" href="/">Following</a>
+          <a class="stage-tab active" href="/stream">Buzzing</a>
+          <a class="stage-tab" href="/favorites">Starred</a>
         </div>
-      </div>
-      <hr class="stream-hr" />
+      </header>
 
-      <div class="stream-main">
-        {{range $index, $group := .Groups}}
-        <div data-sgroup="{{$index}}" {{if ne $index 0}}hidden{{end}}>
-          {{range .Items}}
-          <div class="sitem">
-            <a href="{{.URL}}" target="_blank" rel="noopener" class="article-link">{{.Summary}}</a>
-            <div class="sinfo">
-              {{.Title}}
-              {{if .Author.Name}} · by <a href="{{.Author.URL}}" target="_blank" rel="noopener">{{.Author.Name}}</a>{{end}}
-              · {{.OriginalPublished | buzTimeformat}}
-              {{if gt (len .Links) 0}} · <a href="{{(index .Links 0).URL}}" target="_blank" rel="noopener">(+orig)</a>{{end}}
-            </div>
+      <main class="sheet">
+        {{if .Groups}}
+          {{if gt (len .Groups) 1}}
+          <div class="sub-strip" role="group" aria-label="Source">
+            {{range $i, $g := .Groups}}
+            <button type="button" class="fchip{{if eq $i 0}} active{{end}}" data-sg="{{$i}}">{{$g.Title}} <span class="n">{{len $g.Items}}</span></button>
+            {{end}}
           </div>
           {{end}}
-        </div>
+
+          {{range $i, $g := .Groups}}
+          <div class="feed-stream" data-sgroup="{{$i}}" {{if ne $i 0}}hidden{{end}}>
+            {{range $g.Items}}
+            <article class="post">
+              <div class="av-col">
+                <div class="avatar {{avatarTone $g.Title}}">{{feedInitials $g.Title}}</div>
+              </div>
+              <div class="post-main">
+                <div class="post-head">
+                  <span class="author">{{$g.Title}}</span>
+                  <span class="time">{{buzShortTime .Time}}</span>
+                </div>
+                <a class="link-preview" href="{{.Link}}" target="_blank" rel="noopener">
+                  <div class="lp-main">
+                    <div class="lp-host">{{hostOf .Link}}</div>
+                    <div class="lp-title">{{.Title}}</div>
+                  </div>
+                  <svg class="lp-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                </a>
+              </div>
+            </article>
+            {{end}}
+          </div>
+          {{end}}
         {{else}}
-        <p class="empty">Nothing here yet. The stream refreshes every 12 hours.</p>
+          <div class="empty-state">
+            <p>Nothing in Buzzing right now.</p>
+          </div>
         {{end}}
-      </div>
-    </div>
+      </main>
     </div>
   </body>
 </html>

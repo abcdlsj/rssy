@@ -4,70 +4,97 @@
     {{template "head" .}}
   </head>
   <body>
-    <div class="wrap">
     {{template "nav" .}}
-    <h1>{{len .AllFeeds}} feeds<small>{{len .Categories}} categories</small></h1>
-
-    <div class="addrow">
-      <form method="POST" action="/feed/add" id="addForm">
-        <input class="input grow" type="url" id="url" name="url" required placeholder="Paste a feed URL, e.g. https://example.com/feed.xml" aria-label="Feed URL" />
-        <button class="btn primary" type="submit">Add feed</button>
-      </form>
-      <form action="/feed/import" method="POST" enctype="multipart/form-data">
-        <input id="upfile" type="file" name="opml" accept=".opml,.xml,text/xml,application/xml" hidden />
-        <button class="btn" type="button" data-act="import">Import OPML</button>
-      </form>
-      <a class="btn" href="/feed/export">Export OPML</a>
-    </div>
-    <hr />
-
-    {{$current := .CurrentCategory}}
-    <div class="chips" role="group" aria-label="Category" data-feed-chips data-current="{{if $current}}{{$current}}{{else}}all{{end}}">
-      <button type="button" class="chip" data-fcat="all">All <span class="n">{{len .AllFeeds}}</span></button>
-      <button type="button" class="chip" data-fcat="inbox">Inbox <span class="n">{{len .InboxFeeds}}</span></button>
-      {{range $cat := .Categories}}
-      <button type="button" class="chip" data-fcat="{{$cat.Name}}"><span class="dot" style="background-color: {{$cat.Color}}"></span>{{$cat.Name}}{{if not $cat.Email}}*{{end}} <span class="n">{{len (index $.CategoryFeeds $cat.Name)}}</span></button>
-      {{end}}
-    </div>
-
-    <div class="feed-list" style="margin-top: 0.6rem">
-      {{range $feed := .AllFeeds}}
-      {{$n := index $.UnreadCounts $feed.ID}}
-      <div class="feed-item" data-category="{{$feed.Categories}}">
-        <div class="fline">
-          <a href="/feed/{{$feed.ID}}">{{$feed.Title}}</a>
-          {{if $n}}<span class="fn">({{$n}} unread)</span>{{end}}
-          <span class="fn is-hidden" {{if not $feed.HideUnread}}hidden{{end}}>[hidden]</span>
-          <a href="{{$feed.URL}}" target="_blank" rel="noopener" class="feed-url">{{$feed.URL}}</a>
-          <span class="article-actions">
-            <button type="button" data-refresh="{{$feed.ID}}">(refresh)</button>
-            <button type="button" data-toggle-panel="panel-{{$feed.ID}}" hidden>(+edit)</button>
-            <form method="POST" action="/feed/delete/{{$feed.ID}}" class="inline">
-              <button type="submit" data-confirm="(remove?)" title="Unsubscribe">(-)</button>
-            </form>
-          </span>
+    <div class="stage-wrap">
+      <header class="stage-header">
+        <div class="stage-tabs" role="tablist">
+          <a class="stage-tab active" href="/feed">Feeds</a>
+          <a class="stage-tab" href="/explore">Explore</a>
         </div>
-        <form method="POST" action="/feed/{{$feed.ID}}/update" class="panel" id="panel-{{$feed.ID}}" data-feed-panel="{{$feed.ID}}">
-          <label class="check" for="hide-{{$feed.ID}}"><input type="checkbox" id="hide-{{$feed.ID}}" name="hide_unread" value="true" {{if $feed.HideUnread}}checked{{end}} />Hide from Unreads</label>
-          <label class="check" for="r5-{{$feed.ID}}"><input type="checkbox" id="r5-{{$feed.ID}}" name="enable_readability" value="true" {{if $feed.EnableReadability}}checked{{end}} />Readability</label>
-          <label class="check" for="hl-{{$feed.ID}}"><input type="checkbox" id="hl-{{$feed.ID}}" name="highlight" value="true" {{if $feed.Highlight}}checked{{end}} />Highlight</label>
-          <label class="labeled" for="cat-{{$feed.ID}}">Category
-            <select class="select" id="cat-{{$feed.ID}}" name="category">
-              <option value="">None</option>
-              {{range $cat := $.Categories}}
-              <option value="{{$cat.Name}}" {{if eq $feed.Categories $cat.Name}}selected{{end}}>{{$cat.Name}}</option>
-              {{end}}
-            </select>
-          </label>
-          <input type="hidden" name="set_category" value="true" />
-          <button type="submit" class="btn sm panel-save">Save</button>
-          <span class="meta">Fetched {{timeformat $feed.LastFetchedAt}}</span>
-        </form>
-      </div>
-      {{end}}
-    </div>
+        <div class="stage-right">
+          <form action="/feed/import" method="POST" enctype="multipart/form-data" class="inline">
+            <input id="upfile" type="file" name="opml" accept=".opml,.xml,text/xml,application/xml" hidden />
+            <button class="hdr-icon" type="button" data-act="import" title="Import OPML" aria-label="Import OPML">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </button>
+          </form>
+          <a class="hdr-icon" href="/feed/export" title="Export OPML" aria-label="Export OPML">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </a>
+        </div>
+      </header>
 
-    <p id="feeds-empty" class="empty" {{if .AllFeeds}}hidden{{end}}>{{if .AllFeeds}}No feeds in this category.{{else}}No feeds yet. Paste a feed URL above, or find one in <a href="/explore">Explore</a>.{{end}}</p>
+      <main class="sheet">
+        <div class="sheet-pad">
+          <form method="POST" action="/feed/add" id="addForm" class="add-form">
+            <input class="input grow" type="url" id="url" name="url" required placeholder="Paste a feed URL, e.g. https://example.com/feed.xml" aria-label="Feed URL" />
+            <button class="btn primary" type="submit">Follow</button>
+          </form>
+
+          {{$current := .CurrentCategory}}
+          <div class="filter-group" role="group" aria-label="Category" data-feed-chips data-current="{{if $current}}{{$current}}{{else}}all{{end}}" style="margin-top: 12px">
+            <button type="button" class="fchip" data-fcat="all">All <span class="n">{{len .AllFeeds}}</span></button>
+            <button type="button" class="fchip" data-fcat="inbox">Inbox <span class="n">{{len .InboxFeeds}}</span></button>
+            {{range $cat := .Categories}}
+            <button type="button" class="fchip" data-fcat="{{$cat.Name}}"><span class="dot" style="background-color: {{$cat.Color}}"></span>{{$cat.Name}} <span class="n">{{len (index $.CategoryFeeds $cat.Name)}}</span></button>
+            {{end}}
+          </div>
+        </div>
+
+        <div class="feed-list">
+          {{range $feed := .AllFeeds}}
+          {{$n := index $.UnreadCounts $feed.ID}}
+          <div class="feed-item" data-category="{{$feed.Categories}}">
+            <div class="feed-row">
+              <a class="avatar {{avatarTone $feed.Title}}" href="/feed/{{$feed.ID}}">{{feedInitials $feed.Title}}</a>
+              <div class="feed-meta">
+                <div class="feed-title-line">
+                  <a class="author" href="/feed/{{$feed.ID}}">{{$feed.Title}}</a>
+                  {{if $n}}<span class="unread-dot">{{$n}}</span>{{end}}
+                  <span class="subtle-tag is-hidden" {{if not $feed.HideUnread}}hidden{{end}}>hidden</span>
+                </div>
+                <a href="{{$feed.URL}}" target="_blank" rel="noopener" class="feed-url">{{hostOf $feed.URL}}</a>
+              </div>
+              <div class="feed-ops">
+                <button type="button" class="hdr-icon" data-refresh="{{$feed.ID}}" title="Refresh" aria-label="Refresh">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                </button>
+                <button type="button" class="hdr-icon" data-toggle-panel="panel-{{$feed.ID}}" title="Edit" aria-label="Edit" hidden>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+                <form method="POST" action="/feed/delete/{{$feed.ID}}" class="inline">
+                  <button type="submit" class="btn-text danger" data-confirm="Remove?" title="Unsubscribe">×</button>
+                </form>
+              </div>
+            </div>
+
+            <form method="POST" action="/feed/{{$feed.ID}}/update" class="feed-drawer" id="panel-{{$feed.ID}}" data-feed-panel="{{$feed.ID}}">
+              <div class="drawer-checks">
+                <label class="fcheck" for="hide-{{$feed.ID}}"><input type="checkbox" id="hide-{{$feed.ID}}" name="hide_unread" value="true" {{if $feed.HideUnread}}checked{{end}} /> Hide from Unreads</label>
+                <label class="fcheck" for="r5-{{$feed.ID}}"><input type="checkbox" id="r5-{{$feed.ID}}" name="enable_readability" value="true" {{if $feed.EnableReadability}}checked{{end}} /> Readability</label>
+                <label class="fcheck" for="hl-{{$feed.ID}}"><input type="checkbox" id="hl-{{$feed.ID}}" name="highlight" value="true" {{if $feed.Highlight}}checked{{end}} /> Highlight</label>
+              </div>
+              <div class="drawer-row">
+                <label class="drawer-lbl" for="cat-{{$feed.ID}}">Topic</label>
+                <select class="select" id="cat-{{$feed.ID}}" name="category">
+                  <option value="">None</option>
+                  {{range $cat := $.Categories}}
+                  <option value="{{$cat.Name}}" {{if eq $feed.Categories $cat.Name}}selected{{end}}>{{$cat.Name}}</option>
+                  {{end}}
+                </select>
+                <input type="hidden" name="set_category" value="true" />
+                <button type="submit" class="btn sm panel-save">Save</button>
+                <span class="drawer-meta">Updated {{shortTime $feed.LastFetchedAt}}</span>
+              </div>
+            </form>
+          </div>
+          {{end}}
+        </div>
+
+        <div id="feeds-empty" class="empty-state" {{if .AllFeeds}}hidden{{end}}>
+          <p>{{if .AllFeeds}}No feeds in this topic.{{else}}No feeds yet. Paste a feed URL above, or browse <a href="/explore">Explore</a>.{{end}}</p>
+        </div>
+      </main>
     </div>
   </body>
 </html>

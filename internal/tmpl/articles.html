@@ -4,121 +4,183 @@
     {{template "head" .}}
   </head>
   <body>
-    <div class="wrap">
     {{template "nav" .}}
-    {{$isFav := eq .Headline "Favorites"}}
-    {{$page := "list"}}{{if .IsHome}}{{$page = "home"}}{{else if $isFav}}{{$page = "favorites"}}{{else if .DisplayCheckbox}}{{$page = "feed"}}{{end}}
-    {{$from := "home"}}{{if $isFav}}{{$from = "favorites"}}{{end}}
-
-    {{if $isFav}}<h1>{{len .Articles}} favorites</h1>{{else}}<h1>{{.Headline}}<small id="list-count">{{len .Articles}}</small></h1>{{end}}
-
-    {{if .DisplayCheckbox}}
-    <p class="sub">
-      <a href="{{.Feed.URL}}" target="_blank" rel="noopener">{{.Feed.URL}}</a> · fetched {{timeformat .LastFetchedAt}}
-    </p>
-    {{else if $isFav}}
-    <p class="sub">Kept until you unfav them.</p>
-    {{else if .IsCategory}}
-    <p class="sub">Unread articles in this category · <a href="/feed?category={{.Headline}}">manage feeds</a></p>
-    {{end}}
-
-    {{if not $isFav}}
-    <div class="toolbar">
-      {{if .IsHome}}
-      <div class="chips" role="group" aria-label="Filter articles">
-        <button type="button" class="chip active" data-filter="all" aria-pressed="true">All <span class="n">{{len .Articles}}</span></button>
-        <button type="button" class="chip" data-filter="fav" aria-pressed="false">★ Starred <span class="n"></span></button>
-        {{range $cat := .Categories}}
-        <button type="button" class="chip" data-filter="{{$cat.Name}}" aria-pressed="false"><span class="dot" style="background-color: {{$cat.Color}}"></span>{{$cat.Name}} <span class="n"></span></button>
+    <div class="stage-wrap">
+      <header class="stage-header">
+        {{if or .IsHome .IsFavorites}}
+        <div class="stage-tabs" role="tablist">
+          <a class="stage-tab{{if .IsHome}} active{{end}}" href="/">Following</a>
+          <a class="stage-tab" href="/stream">Buzzing</a>
+          <a class="stage-tab{{if .IsFavorites}} active{{end}}" href="/favorites">Starred</a>
+        </div>
+        {{else}}
+        <a class="hdr-back" href="{{if .Feed}}/feed{{else}}/{{end}}" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <div class="stage-title">{{.Headline}}</div>
         {{end}}
-      </div>
-      {{end}}
-      {{if .DisplayCheckbox}}
-      <div class="chips">
-        <button type="button" class="btn sm" data-refresh="{{.FeedID}}" data-reload>↻ Refresh</button>
-        <button type="button" class="btn sm" data-toggle-panel="feed-panel" hidden>(+edit)</button>
-      </div>
-      {{end}}
-      <div class="right">
-        {{if .DisplayHiddenToggle}}
-        <form method="GET" action="/" class="inline">
-          <label class="check" for="show_hidden">
-            <input type="checkbox" id="show_hidden" name="show_hidden" value="true" {{if .ShowHidden}}checked{{end}} onchange="if(!window.rssy)this.form.submit()" />
-            Show hidden feeds <span class="n" id="hidden-count"></span>
-          </label>
+
+        <div class="stage-right">
+          {{if .DisplayRefresh}}
+          <button type="button" class="hdr-icon" data-refresh="{{.FeedID}}" data-reload title="Refresh feed" aria-label="Refresh feed">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+          {{end}}
+          {{if .DisplayCheckbox}}
+          <button type="button" class="hdr-icon" data-toggle-panel="feed-settings" title="Feed settings" aria-label="Feed settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </button>
+          {{end}}
+          {{if not .IsFavorites}}
+          <button type="button" class="hdr-icon" data-act="mark-all" title="Mark all read" aria-label="Mark all read" hidden>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>
+          </button>
+          {{end}}
+          {{if or .IsHome .DisplayHiddenToggle}}
+          <button type="button" class="hdr-icon" data-toggle-filter title="Filter" aria-label="Filter">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+          </button>
+          {{end}}
+        </div>
+      </header>
+
+      <main class="sheet">
+        {{if or .IsHome .DisplayHiddenToggle}}
+        <div class="filter-bar" id="filter-bar" hidden>
+          <div class="filter-group" role="group" aria-label="Time">
+            <button type="button" class="fchip active" data-time="all">All <span class="n" data-count-time="all"></span></button>
+            <button type="button" class="fchip" data-time="recent">Recent <span class="n" data-count-time="recent"></span></button>
+            <button type="button" class="fchip" data-time="week">Week <span class="n" data-count-time="week"></span></button>
+            <button type="button" class="fchip" data-time="older">Older <span class="n" data-count-time="older"></span></button>
+          </div>
+          {{if .Categories}}
+          <div class="filter-group" role="group" aria-label="Category">
+            <button type="button" class="fchip active" data-cat="all">All topics</button>
+            <button type="button" class="fchip" data-cat="inbox">Inbox</button>
+            {{range $cat := .Categories}}
+            <button type="button" class="fchip" data-cat="{{$cat.Name}}"><span class="dot" style="background-color: {{$cat.Color}}"></span>{{$cat.Name}}</button>
+            {{end}}
+          </div>
+          {{end}}
+          {{if .DisplayHiddenToggle}}
+          <div class="filter-group">
+            <label class="fcheck"><input type="checkbox" id="show-hidden" {{if .ShowHidden}}checked{{end}} /> Show hidden feeds</label>
+            <label class="fcheck"><input type="checkbox" id="only-hl" /> Highlighted only</label>
+          </div>
+          {{end}}
+        </div>
+        {{end}}
+
+        {{if .DisplayCheckbox}}
+        <form method="POST" action="/feed/{{.FeedID}}/update" class="feed-drawer" id="feed-settings" data-feed-panel="{{.FeedID}}" hidden>
+          <div class="drawer-checks">
+            <label class="fcheck" for="hide_unread"><input type="checkbox" id="hide_unread" name="hide_unread" value="true" {{if eq (index .CheckboxValues "hide_unread") "true"}}checked{{end}} /> Hide from Unreads</label>
+            <label class="fcheck" for="enable_readability"><input type="checkbox" id="enable_readability" name="enable_readability" value="true" {{if eq (index .CheckboxValues "enable_readability") "true"}}checked{{end}} /> Readability</label>
+            <label class="fcheck" for="highlight"><input type="checkbox" id="highlight" name="highlight" value="true" {{if eq (index .CheckboxValues "highlight") "true"}}checked{{end}} /> Highlight</label>
+          </div>
+          <div class="drawer-row">
+            <label class="drawer-lbl" for="category">Topic</label>
+            <select class="select" id="category" name="category">
+              <option value="">None</option>
+              {{range $cat := .Categories}}
+              <option value="{{$cat.Name}}" {{if eq $.Feed.Categories $cat.Name}}selected{{end}}>{{$cat.Name}}</option>
+              {{end}}
+            </select>
+            <input type="hidden" name="set_category" value="true" />
+            <button type="submit" class="btn sm panel-save">Save</button>
+            <span class="drawer-meta">Updated {{timeformat .LastFetchedAt}}</span>
+          </div>
         </form>
         {{end}}
-        <button type="button" class="btn sm" data-act="allread">✓ Mark <span class="lbl">all</span> read</button>
-        <span class="confirm" id="allread-confirm" hidden>
-          <span class="q">Mark all as read?</span>
-          <button type="button" class="btn sm primary" data-act="allyes">Yes</button>
-          <button type="button" class="btn sm" data-act="allno">Cancel</button>
-        </span>
-      </div>
-    </div>
-    {{end}}
 
-    {{if .DisplayCheckbox}}
-    <form method="POST" action="/feed/{{.FeedID}}/update" class="panel" id="feed-panel" data-feed-panel="{{.FeedID}}">
-      <label class="check" for="hide_unread"><input type="checkbox" id="hide_unread" name="hide_unread" value="true" {{if eq .CheckboxValues.hide_unread "true"}}checked{{end}} />Hide from Unreads</label>
-      <label class="check" for="enable_readability"><input type="checkbox" id="enable_readability" name="enable_readability" value="true" {{if eq .CheckboxValues.enable_readability "true"}}checked{{end}} />Readability</label>
-      <label class="check" for="highlight"><input type="checkbox" id="highlight" name="highlight" value="true" {{if eq .CheckboxValues.highlight "true"}}checked{{end}} />Highlight</label>
-      <label class="labeled" for="category">Category
-        <select id="category" name="category" class="select">
-          <option value="">None</option>
-          {{range $cat := .Categories}}
-          <option value="{{$cat.Name}}" {{if eq $.Feed.Categories $cat.Name}}selected{{end}}>{{$cat.Name}}</option>
+        <div class="feed-stream" data-list data-page="{{if .IsHome}}home{{else if .IsFavorites}}favorites{{else if .Feed}}feed{{else}}category{{end}}">
+          {{range .Articles}}
+          {{$cat := getFeedCategory .FeedID}}
+          {{$hidden := getFeedHideUnread .FeedID}}
+          {{$hl := getFeedHighlight .FeedID}}
+          {{$hasBody := hasRichBody .Content}}
+          {{$isLong := isLongArticle .Content}}
+          <article class="post article-item{{if $hl}} is-hl{{end}}{{if .Read}} is-read{{end}}"
+            data-uid="{{.Uid}}"
+            data-fav="{{if .Favorite}}1{{else}}0{{end}}"
+            data-time="{{getTimeCategory .PublishAt}}"
+            data-category="{{$cat}}"
+            data-hidden="{{if $hidden}}1{{else}}0{{end}}"
+            data-hl="{{if $hl}}1{{else}}0{{end}}"
+            {{if and $.DisplayHiddenToggle $hidden (not $.ShowHidden)}}hidden{{end}}>
+
+            <div class="av-col">
+              <a class="avatar {{avatarTone .Name}}" href="/feed/{{.FeedID}}" title="{{.Name}}">{{feedInitials .Name}}</a>
+            </div>
+
+            <div class="post-main">
+              <div class="post-head">
+                <a class="author" href="/feed/{{.FeedID}}">{{.Name}}</a>
+                <span class="time" title="{{timeformat .PublishAt}}">{{shortTime .PublishAt}}</span>
+                {{if displayContentRead .Content}}
+                <a class="more-btn" href="/article/{{.Uid}}/read?from={{if $.IsFavorites}}favorites{{else}}home{{end}}" data-act="read" title="Reader view (↵)" aria-label="Reader view">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                </a>
+                {{end}}
+              </div>
+
+              {{if $hasBody}}
+                <a class="lead-title article-link" href="{{.Link}}" target="_blank" rel="noopener" data-act="open">{{.Title}}</a>
+                <div class="prose{{if $isLong}} prose-clamped{{end}}">
+                  {{richBody .Content}}
+                </div>
+                {{if $isLong}}
+                <button type="button" class="expand" data-act="expand">Show more</button>
+                {{end}}
+              {{else}}
+                <a class="link-preview article-link" href="{{.Link}}" target="_blank" rel="noopener" data-act="open">
+                  <div class="lp-main">
+                    <div class="lp-host">{{hostOf .Link}}</div>
+                    <div class="lp-title">{{.Title}}</div>
+                  </div>
+                  <svg class="lp-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                </a>
+              {{end}}
+
+              <div class="actions">
+                <button type="button" class="act-icon{{if .Favorite}} active{{end}}" data-act="fav" title="Star (f)" aria-label="Star">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="{{if .Favorite}}currentColor{{else}}none{{end}}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20.5s-7-4.4-9-8.8C1.5 8.4 3.6 5 7 5c1.9 0 3.4 1 5 2.7C13.6 6 15.1 5 17 5c3.4 0 5.5 3.4 4 6.7-2 4.4-9 8.8-9 8.8Z"/>
+                  </svg>
+                </button>
+                {{if not $.IsFavorites}}
+                <button type="button" class="act-icon" data-act="done" title="Mark read (e)" aria-label="Mark read">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                </button>
+                {{end}}
+                <a class="act-icon" href="{{.Link}}" target="_blank" rel="noopener" data-act="open" title="Open original (o)" aria-label="Open original">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7M7 7h10v10"/>
+                  </svg>
+                </a>
+                {{if enableReadabilityButton .FeedID}}
+                <a class="act-icon" href="{{buildReadabilityURL .Link}}" target="_blank" rel="noopener" title="Readability" aria-label="Readability">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 6h16M4 12h12M4 18h8"/>
+                  </svg>
+                </a>
+                {{end}}
+              </div>
+            </div>
+          </article>
           {{end}}
-        </select>
-      </label>
-      <input type="hidden" name="set_category" value="true" />
-      <button type="submit" class="btn sm panel-save">Save</button>
-    </form>
-    {{end}}
-    <hr />
+        </div>
 
-    {{$hideCreateBy := .HideCreateBy}}
-    {{$markHidden := or .IsHome .IsCategory}}
-    {{$showHidden := .ShowHidden}}
-    {{$lastCategory := ""}}
-    <div class="article-list" data-page="{{$page}}">
-    {{range $idx, $article := .Articles}}
-    {{$hiddenFeed := and $markHidden (getFeedHideUnread $article.FeedID)}}
-    {{$currentCategory := getTimeCategory $article.PublishAt}}
-    {{if ne $currentCategory $lastCategory}}
-    {{$lastCategory = $currentCategory}}
-    <div class="timeline-divider" data-group="{{$currentCategory}}">
-      {{if eq $currentCategory "recent"}}Last 3 days{{else if eq $currentCategory "week"}}3–7 days{{else}}Older{{end}}
-      <span class="n"></span>
-    </div>
-    {{end}}
-    {{$feedCat := getFeedCategory $article.FeedID}}
-    <div class="article-item{{if getFeedHighlight $article.FeedID}} hl{{end}}" id="article-{{$article.Uid}}"
-      data-uid="{{$article.Uid}}" data-cat="{{$feedCat}}" data-group="{{$currentCategory}}"
-      data-fav="{{if $article.Favorite}}1{{else}}0{{end}}" data-read="{{if $article.Read}}1{{else}}0{{end}}"
-      data-hidden="{{if $hiddenFeed}}1{{else}}0{{end}}" {{if and $hiddenFeed (not $showHidden)}}hidden{{end}}>
-      <span class="star" title="Favorite" {{if not $article.Favorite}}hidden{{end}}>★</span>
-      <a href="/article/{{$article.Uid}}" class="article-link" target="_blank" rel="noopener" data-act="title">{{$article.Title}}</a>
-      {{if $hideCreateBy}}
-      <span class="article-info">(at: {{timeformat $article.PublishAt}})</span>
-      {{else}}
-      <span class="article-info">(by: <a href="/feed/{{$article.FeedID}}">{{$article.Name}}</a>, at: {{timeformat $article.PublishAt}})</span>
-      {{end}}
-      {{if $feedCat}}<a class="article-category" href="/category/{{$feedCat}}">[{{$feedCat}}]</a>{{end}}
-      <span class="article-actions">
-        <form method="POST" action="/article/{{$article.Uid}}/favorite" class="inline"><button type="submit" data-act="fav" class="{{if $article.Favorite}}on{{end}}" title="Favorite (f)">{{if $article.Favorite}}(-fav){{else}}(+fav){{end}}</button></form>
-        {{if displayContentRead $article.Content}}<a href="/article/{{$article.Uid}}/read?from={{$from}}" data-act="read" title="Read here (enter)">(+read)</a>{{end}}
-        {{if enableReadabilityButton $article.FeedID}}<a href="{{buildReadabilityURL $article.Link}}" target="_blank" rel="noopener" data-act="open" title="Readability view">(+r5)</a>{{end}}
-        <a href="{{$article.Link}}" target="_blank" rel="noopener" data-act="open" title="Open original">(+orig)</a>
-        {{if not $article.Read}}<form method="POST" action="/article/{{$article.Uid}}/mark" class="inline"><input type="hidden" name="read" value="true" /><button type="submit" data-act="done" title="Mark read (e)">(done)</button></form>{{end}}
-      </span>
-    </div>
-    {{end}}
-    </div>
-
-    <p id="list-empty" class="empty" {{if .Articles}}hidden{{end}}>
-      {{if $isFav}}No favorites yet. Press f on any article to keep it here.{{else}}All caught up. New articles show up after the next fetch.{{end}}
-    </p>
+        <div class="empty-state" id="empty" hidden>
+          {{if .IsFavorites}}
+            <p>No starred posts yet.</p>
+          {{else}}
+            <p>All caught up.</p>
+          {{end}}
+        </div>
+      </main>
     </div>
   </body>
 </html>

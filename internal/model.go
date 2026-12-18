@@ -42,7 +42,7 @@ func init() {
 	}
 
 	if autoMigrate {
-		err = db.AutoMigrate(&Article{}, &Feed{}, &UserPreference{}, &AISummary{}, &Category{}, &ExploreCache{})
+		err = db.AutoMigrate(&Article{}, &Feed{}, &UserPreference{}, &Category{}, &ExploreCache{})
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -125,29 +125,12 @@ type UserPreference struct {
 	SendCloudAPIKey    string `json:"sendcloud_api_key" gorm:"column:sendcloud_api_key;type:text"`
 	SendCloudFrom      string `json:"sendcloud_from" gorm:"column:sendcloud_from;type:text"`
 	SendCloudFromName  string `json:"sendcloud_from_name" gorm:"column:sendcloud_from_name;type:text"`
-	AISummaryPrompt    string `json:"ai_summary_prompt" gorm:"column:ai_summary_prompt;type:text"`
-	EnableAISummary    bool   `json:"enable_ai_summary" gorm:"column:enable_ai_summary;default:false"`
-	AISummaryTime      string `json:"ai_summary_time" gorm:"column:ai_summary_time;default:'22:00'"`
 	EnableGitHubLogin  bool   `json:"enable_github_login" gorm:"column:enable_github_login;default:false"`
 	GitHubClientID     string `json:"github_client_id" gorm:"column:github_client_id;type:text"`
 	GitHubSecret       string `json:"github_secret" gorm:"column:github_secret;type:text"`
-	OpenAIAPIKey       string `json:"openai_api_key" gorm:"column:openai_api_key;type:text"`
-	OpenAIEndpoint     string `json:"openai_endpoint" gorm:"column:openai_endpoint;type:text"`
 	GReaderPassword    string `json:"greader_password" gorm:"column:greader_password;type:text"`
 	CreateAt           int64  `json:"create_at" gorm:"column:create_at"`
 	UpdateAt           int64  `json:"update_at" gorm:"column:update_at"`
-}
-
-type AISummary struct {
-	ID           int64  `json:"id" gorm:"primaryKey;column:id"`
-	Email        string `json:"email" gorm:"column:email;index"`
-	Date         string `json:"date" gorm:"column:date;index"`
-	Title        string `json:"title" gorm:"column:title"`
-	Summary      string `json:"summary" gorm:"column:summary;type:text"`
-	Categories   string `json:"categories" gorm:"column:categories;type:text"`
-	ArticleCount int    `json:"article_count" gorm:"column:article_count"`
-	CreateAt     int64  `json:"create_at" gorm:"column:create_at"`
-	UpdateAt     int64  `json:"update_at" gorm:"column:update_at"`
 }
 
 type FeedMetaCache struct {
@@ -431,14 +414,9 @@ func getUserPreference(email string) (*UserPreference, error) {
 				SendCloudAPIKey:    "",
 				SendCloudFrom:      "",
 				SendCloudFromName:  "",
-				AISummaryPrompt:    getDefaultAISummaryPrompt(),
-				EnableAISummary:    false,
-				AISummaryTime:      "03:00",
 				EnableGitHubLogin:  false,
 				GitHubClientID:     "",
 				GitHubSecret:       "",
-				OpenAIAPIKey:       "",
-				OpenAIEndpoint:     "",
 				CreateAt:           time.Now().Unix(),
 				UpdateAt:           time.Now().Unix(),
 			}
@@ -486,100 +464,6 @@ func cleanupReadArticles(email string) (int64, error) {
 		return 0, fmt.Errorf("could not cleanup read articles: %v", result.Error)
 	}
 	return result.RowsAffected, nil
-}
-
-func getDefaultAISummaryPrompt() string {
-	return `优先关注技术进展、产品变化和有独立判断的内容。使用简洁中文，合并重复话题，不要为了凑数推荐信息不足的文章。`
-}
-
-func getAISummariesForUser(email string, limit int) ([]AISummary, error) {
-	var summaries []AISummary
-	err := globalDB.Where("email = ?", email).Order("date desc").Limit(limit).Find(&summaries).Error
-	if err != nil {
-		return nil, fmt.Errorf("could not get AI summaries: %v", err)
-	}
-	return summaries, nil
-}
-
-func createAISummary(email, date, summary, categories string, articleCount int) error {
-	aiSummary := AISummary{
-		Email:        email,
-		Date:         date,
-		Title:        "",
-		Summary:      summary,
-		Categories:   categories,
-		ArticleCount: articleCount,
-		CreateAt:     time.Now().Unix(),
-		UpdateAt:     time.Now().Unix(),
-	}
-
-	err := globalDB.Where("email = ? AND date = ?", email, date).First(&AISummary{}).Error
-	if err == gorm.ErrRecordNotFound {
-		err = globalDB.Create(&aiSummary).Error
-		if err != nil {
-			return fmt.Errorf("could not create AI summary: %v", err)
-		}
-	} else if err == nil {
-		aiSummary.UpdateAt = time.Now().Unix()
-		err = globalDB.Where("email = ? AND date = ?", email, date).
-			Select("title", "summary", "categories", "article_count", "update_at").
-			Updates(&aiSummary).Error
-		if err != nil {
-			return fmt.Errorf("could not update AI summary: %v", err)
-		}
-	} else {
-		return fmt.Errorf("could not check AI summary: %v", err)
-	}
-
-	return nil
-}
-
-func getArticlesForAISummary(email string, date time.Time) ([]Article, error) {
-	// 确保使用上海时区（CST）
-	start := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, TimeZone)
-	end := start.Add(24 * time.Hour)
-
-	log.Infof("Getting articles for AI summary: email=%s, date=%s, start=%v, end=%v",
-		email, date.Format("2006-01-02"), start.Unix(), end.Unix())
-
-	var articles []Article
-	err := globalDB.Where("email = ? AND publish_at >= ? AND publish_at < ? AND deleted = false",
-		email, start.Unix(), end.Unix()).Order("publish_at desc").Find(&articles).Error
-	if err != nil {
-		return nil, fmt.Errorf("could not get articles for AI summary: %v", err)
-	}
-
-	log.Infof("Found %d articles for AI summary", len(articles))
-	return articles, nil
-}
-
-func getFeedCategoriesForAISummary(email string, articles []Article) (map[int64]string, error) {
-	feedIDs := make([]int64, 0)
-	seen := make(map[int64]struct{})
-	for _, article := range articles {
-		if article.FeedID == 0 {
-			continue
-		}
-		if _, exists := seen[article.FeedID]; exists {
-			continue
-		}
-		seen[article.FeedID] = struct{}{}
-		feedIDs = append(feedIDs, article.FeedID)
-	}
-
-	categories := make(map[int64]string, len(feedIDs))
-	if len(feedIDs) == 0 {
-		return categories, nil
-	}
-
-	var feeds []Feed
-	if err := globalDB.Select("id", "categories").Where("email = ? AND id IN ?", email, feedIDs).Find(&feeds).Error; err != nil {
-		return nil, fmt.Errorf("could not get feed categories for AI summary: %v", err)
-	}
-	for _, feed := range feeds {
-		categories[feed.ID] = feed.Categories
-	}
-	return categories, nil
 }
 
 func getSetFeed(url, email, title string, lastFetchedAt int64) (int64, error) {

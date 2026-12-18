@@ -871,9 +871,6 @@ func ServerRouter() *gin.Engine {
 			pref.SendCloudAPIKey = c.PostForm("sendcloud_api_key")
 			pref.SendCloudFrom = c.PostForm("sendcloud_from")
 			pref.SendCloudFromName = c.PostForm("sendcloud_from_name")
-			pref.EnableAISummary = c.PostForm("enable_ai_summary") == "on"
-			pref.AISummaryTime = c.PostForm("ai_summary_time")
-			pref.AISummaryPrompt = c.PostForm("ai_summary_prompt")
 			pref.GReaderPassword = strings.TrimSpace(c.PostForm("greader_password"))
 
 			// Admin-only settings
@@ -883,8 +880,6 @@ func ServerRouter() *gin.Engine {
 				pref.EnableGitHubLogin = c.PostForm("enable_github_login") == "on"
 				pref.GitHubClientID = c.PostForm("github_client_id")
 				pref.GitHubSecret = c.PostForm("github_secret")
-				pref.OpenAIAPIKey = c.PostForm("openai_api_key")
-				pref.OpenAIEndpoint = c.PostForm("openai_endpoint")
 				log.Infof("Set EnableGitHubLogin to: %t", pref.EnableGitHubLogin)
 			} else {
 				log.Infof("User %s is not admin, skipping admin settings", email)
@@ -899,28 +894,6 @@ func ServerRouter() *gin.Engine {
 		}
 
 		c.Redirect(http.StatusFound, "/preference?message="+message)
-	})
-
-	r.GET("/ai-summary", checklogin, func(c *gin.Context) {
-		email := c.GetString("email")
-		if email == "" {
-			c.String(http.StatusBadRequest, "invalid request")
-			return
-		}
-
-		summaries, err := getAISummariesForUser(email, 30)
-		if err != nil {
-			log.Errorf("Failed to get AI summaries: %v", err)
-			summaries = []AISummary{}
-		}
-
-		pref, _ := getUserPreference(email)
-		c.HTML(http.StatusOK, "ai-summary.html", gin.H{
-			"SiteURL":    SiteURL,
-			"Summaries":  summaries,
-			"Preference": pref,
-			"Today":      time.Now().In(TimeZone).Format("2006-01-02"),
-		})
 	})
 
 	return r
