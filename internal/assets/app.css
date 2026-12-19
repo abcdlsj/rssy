@@ -241,7 +241,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   justify-content: space-between;
   gap: 16px;
 }
-.mob-brand { display: none; }
 .mob-src-strip { display: none; }
 .hdr-left {
   display: flex;
@@ -1188,24 +1187,11 @@ kbd {
     height: auto;
     padding: 0;
     display: grid;
-    grid-template-columns: 44px 1fr 44px;
-    grid-template-rows: 46px 40px;
+    grid-template-columns: 76px 1fr 76px;
+    grid-template-rows: 44px 40px;
     align-items: center;
     gap: 0;
   }
-  .stream-hdr.has-tabs .mob-brand {
-    display: grid;
-    place-items: center;
-    grid-column: 2;
-    grid-row: 1;
-    width: 36px;
-    height: 36px;
-    justify-self: center;
-    border-radius: 10px;
-    transition: transform 0.1s ease;
-  }
-  .stream-hdr.has-tabs .mob-brand:active { transform: scale(0.9); }
-  .stream-hdr.has-tabs .mob-brand img { display: block; width: 24px; height: 24px; }
   .stream-hdr.has-tabs .hdr-left {
     display: contents;
   }
@@ -1213,11 +1199,9 @@ kbd {
     grid-column: 2;
     grid-row: 1;
     justify-self: center;
-    font-size: 15.5px;
+    font-size: 16px;
     font-weight: 650;
-  }
-  .stream-hdr.has-tabs .mob-brand ~ .hdr-left .hdr-title {
-    display: none;
+    letter-spacing: -0.02em;
   }
   .stream-hdr.has-tabs .hdr-back-inline {
     grid-column: 1;
