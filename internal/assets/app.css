@@ -1177,55 +1177,41 @@ kbd {
     padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Threads-style sticky header */
+  /* Compact single-row sticky header (46px, tabs + ops on one row) */
   .stream-hdr {
-    height: 48px;
-    padding: 0 12px 0 16px;
+    height: 46px;
+    padding: 0 10px 0 16px;
     border-bottom: 1px solid var(--line);
   }
   .stream-hdr.has-tabs {
-    height: auto;
-    padding: 0;
-    display: grid;
-    grid-template-columns: 76px 1fr 76px;
-    grid-template-rows: 44px 40px;
-    align-items: center;
-    gap: 0;
+    height: 46px;
+    padding: 0 8px 0 16px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 8px;
   }
   .stream-hdr.has-tabs .hdr-left {
-    display: contents;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    flex: 1;
+    min-width: 0;
   }
   .stream-hdr.has-tabs .hdr-title {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: center;
-    font-size: 16px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-  }
-  .stream-hdr.has-tabs .hdr-back-inline {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: center;
-    margin: 0;
+    display: none;
   }
   .stream-hdr.has-tabs .hdr-ops {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: end;
-    padding-right: 8px;
+    display: flex;
+    align-items: center;
     gap: 2px;
+    flex-shrink: 0;
   }
   .stream-hdr.has-tabs .time-tabs {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    width: 100%;
-    height: 40px;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 0;
+    display: flex;
     align-items: stretch;
+    gap: 20px;
+    height: 100%;
   }
   .stream-hdr.has-tabs .time-tab {
     position: relative;
@@ -1233,14 +1219,14 @@ kbd {
     align-items: center;
     justify-content: center;
     height: 100%;
-    padding: 0 6px;
-    font-size: 14px;
+    padding: 0 2px;
+    font-size: 14.5px;
     font-weight: 500;
     color: var(--subtle);
   }
   .stream-hdr.has-tabs .time-tab.active {
     color: var(--strong);
-    font-weight: 620;
+    font-weight: 640;
   }
   .stream-hdr.has-tabs .time-tab.active::after {
     content: "";
