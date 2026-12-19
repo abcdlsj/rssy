@@ -7,7 +7,12 @@
     <div class="shell">
       {{template "nav" .}}
       <main class="stream-col">
-        <header class="stream-hdr">
+        <header class="stream-hdr{{if or .IsHome .DisplayHiddenToggle}} has-tabs{{end}}">
+          {{if .IsHome}}
+          <a class="mob-brand" href="/" aria-label="RSSy">
+            <img src="/rssy.svg?v=3" alt="" width="24" height="24" />
+          </a>
+          {{end}}
           <div class="hdr-left">
             {{if .IsHome}}
             <span class="hdr-title">Following</span>

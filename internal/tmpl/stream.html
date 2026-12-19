@@ -7,7 +7,10 @@
     <div class="shell">
       {{template "nav" .}}
       <main class="stream-col">
-        <header class="stream-hdr">
+        <header class="stream-hdr has-tabs">
+          <a class="mob-brand" href="/stream" aria-label="RSSy Buzzing">
+            <img src="/rssy.svg?v=3" alt="" width="24" height="24" />
+          </a>
           <div class="hdr-left">
             <span class="hdr-title">Buzzing</span>
             <div class="time-tabs" role="group" aria-label="Sort">
@@ -22,6 +25,15 @@
             </button>
           </div>
         </header>
+
+        {{if .Sources}}
+        <div class="mob-src-strip" role="group" aria-label="Sources">
+          <button type="button" class="fchip active" data-buz-src="all">All</button>
+          {{range $src := .Sources}}
+          <button type="button" class="fchip" data-buz-src="{{$src.ID}}">{{$src.Title}}</button>
+          {{end}}
+        </div>
+        {{end}}
 
         {{if .Posts}}
         <div class="feed-stream" data-buz-list>
@@ -51,7 +63,7 @@
             {{end}}
             {{if .Image}}
             <a class="buz-media" href="{{.URL}}" target="_blank" rel="noopener" data-buz-open>
-              <img class="buz-img" src="{{.Image}}" alt="" loading="lazy" />
+              <img class="buz-img" src="{{.Image}}" alt="" loading="lazy" decoding="async" />
             </a>
             {{end}}
 
@@ -83,6 +95,10 @@
 
         <div class="empty-state" id="buz-empty" hidden>
           <p>Nothing left in this view.</p>
+        </div>
+        {{else if .Loading}}
+        <div class="empty-state" data-buz-loading>
+          <p>Loading Buzzing…</p>
         </div>
         {{else}}
         <div class="empty-state">

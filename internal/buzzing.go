@@ -16,16 +16,85 @@ var (
 	globalBuzzingFeed          = BuzzingFeed{}
 	globalBuzzingFeedUpdatedAt = time.Unix(0, 0)
 	globalBuzzingFileModTime   = time.Unix(0, 0)
+	buzzingFetchMu             sync.Mutex
+	buzzingFetching            bool
+	buzzingDoneCh              chan struct{}
+	buzzingWarmupOnce          sync.Once
 	buzzingRemoteEnv           = os.Getenv("BUZZING_REMOTE")
 	buzzingFeedFileEnv         = orenv("BUZZING_FEED_FILE", "feed.json")
-	buzzingHTTPClient          = &http.Client{Timeout: 8 * time.Second}
+	buzzingHTTPClient          = &http.Client{Timeout: 15 * time.Second}
 )
+
+const buzzingCacheTTL = 2 * time.Hour
+
+func shouldTryRemoteBuzzing() bool {
+	return buzzingRemoteEnv == "true" || (buzzingRemoteEnv != "false" && os.Getenv("DEBUG") != "true")
+}
+
+// startBuzzingWarmup pre-warms the in-memory Buzzing feed on server boot and
+// refreshes it periodically in the background so GET /stream never blocks.
+func startBuzzingWarmup() {
+	buzzingWarmupOnce.Do(func() {
+		go func() {
+			if buzzingRemoteEnv != "true" {
+				if info, err := os.Stat(buzzingFeedFileEnv); err == nil && !info.IsDir() {
+					_, _ = getBuzzingFeedWithStatus(false)
+					return
+				}
+			}
+			if !shouldTryRemoteBuzzing() {
+				return
+			}
+			triggerBuzzingRefresh()
+			tk := time.NewTicker(buzzingCacheTTL)
+			defer tk.Stop()
+			for range tk.C {
+				triggerBuzzingRefresh()
+			}
+		}()
+	})
+}
+
+// triggerBuzzingRefresh fetches remote Buzzing feed with singleflight coalescing.
+func triggerBuzzingRefresh() <-chan struct{} {
+	buzzingFetchMu.Lock()
+	if buzzingFetching && buzzingDoneCh != nil {
+		ch := buzzingDoneCh
+		buzzingFetchMu.Unlock()
+		return ch
+	}
+	ch := make(chan struct{})
+	buzzingFetching = true
+	buzzingDoneCh = ch
+	buzzingFetchMu.Unlock()
+
+	go func() {
+		defer func() {
+			buzzingFetchMu.Lock()
+			buzzingFetching = false
+			close(ch)
+			buzzingFetchMu.Unlock()
+		}()
+		if feed, err := fetchRemoteBuzzingFeed(); err == nil && len(feed.Groups) > 0 {
+			buzzingMu.Lock()
+			globalBuzzingFeed = feed
+			globalBuzzingFeedUpdatedAt = time.Now()
+			buzzingMu.Unlock()
+		}
+	}()
+	return ch
+}
 
 func getBuzzingFeedEvery12Hours() BuzzingFeed {
 	return getBuzzingFeed(false)
 }
 
 func getBuzzingFeed(force bool) BuzzingFeed {
+	feed, _ := getBuzzingFeedWithStatus(force)
+	return feed
+}
+
+func getBuzzingFeedWithStatus(force bool) (BuzzingFeed, bool) {
 	buzzingMu.RLock()
 	cached := globalBuzzingFeed
 	updatedAt := globalBuzzingFeedUpdatedAt
@@ -36,7 +105,7 @@ func getBuzzingFeed(force bool) BuzzingFeed {
 	if buzzingRemoteEnv != "true" {
 		if info, err := os.Stat(buzzingFeedFileEnv); err == nil && !info.IsDir() {
 			if !force && len(cached.Groups) > 0 && info.ModTime().Equal(fileMod) {
-				return cached
+				return cached, false
 			}
 			if feed, err := loadBuzzingFeedFile(buzzingFeedFileEnv); err == nil && len(feed.Groups) > 0 {
 				buzzingMu.Lock()
@@ -44,29 +113,44 @@ func getBuzzingFeed(force bool) BuzzingFeed {
 				globalBuzzingFeedUpdatedAt = time.Now()
 				globalBuzzingFileModTime = info.ModTime()
 				buzzingMu.Unlock()
-				return feed
+				return feed, false
 			}
 		}
 	}
 
-	// 2. Return fresh in-memory cache unless forced.
-	if !force && len(cached.Groups) > 0 && time.Since(updatedAt) < 4*time.Hour {
-		return cached
+	// 2. Return in-memory cache immediately unless forced (stale-while-revalidate).
+	if !force && len(cached.Groups) > 0 {
+		if time.Since(updatedAt) >= buzzingCacheTTL && shouldTryRemoteBuzzing() {
+			triggerBuzzingRefresh()
+		}
+		return cached, false
 	}
 
 	// 3. Try remote buzzing.cc unless explicitly disabled or local DEBUG without remote flag.
-	tryRemote := buzzingRemoteEnv == "true" || (buzzingRemoteEnv != "false" && os.Getenv("DEBUG") != "true")
-	if tryRemote {
-		if feed, err := fetchRemoteBuzzingFeed(); err == nil && len(feed.Groups) > 0 {
-			buzzingMu.Lock()
-			globalBuzzingFeed = feed
-			globalBuzzingFeedUpdatedAt = time.Now()
-			buzzingMu.Unlock()
-			return feed
+	if shouldTryRemoteBuzzing() {
+		ch := triggerBuzzingRefresh()
+		if force {
+			<-ch
+		} else {
+			// Cold cache: wait briefly so fast responses render directly,
+			// but never hang navigation on mobile if upstream is slow.
+			select {
+			case <-ch:
+			case <-time.After(1200 * time.Millisecond):
+				buzzingMu.RLock()
+				ready := globalBuzzingFeed
+				buzzingMu.RUnlock()
+				if len(ready.Groups) > 0 {
+					return ready, false
+				}
+				return BuzzingFeed{}, true
+			}
 		}
-		// Keep stale cache if remote refresh transiently fails.
-		if len(cached.Groups) > 0 {
-			return cached
+		buzzingMu.RLock()
+		ready := globalBuzzingFeed
+		buzzingMu.RUnlock()
+		if len(ready.Groups) > 0 {
+			return ready, false
 		}
 	}
 
@@ -76,7 +160,7 @@ func getBuzzingFeed(force bool) BuzzingFeed {
 	globalBuzzingFeed = feed
 	globalBuzzingFeedUpdatedAt = time.Now()
 	buzzingMu.Unlock()
-	return feed
+	return feed, false
 }
 
 func loadBuzzingFeedFile(path string) (BuzzingFeed, error) {

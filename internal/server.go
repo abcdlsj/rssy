@@ -22,6 +22,7 @@ func ServerRouter() *gin.Engine {
 	// 从本地缓存恢复 RSSHub 注册表，并在后台按需刷新
 	loadExploreCache()
 	ensureExploreData()
+	startBuzzingWarmup()
 
 	checklogin := func(c *gin.Context) {
 		// 调试模式下直接使用默认邮箱 or 检查是否启用了 GitHub 登录
@@ -554,7 +555,7 @@ func ServerRouter() *gin.Engine {
 			sortMode = "foryou"
 		}
 
-		buzzingFeed := getBuzzingFeed(false)
+		buzzingFeed, loading := getBuzzingFeedWithStatus(false)
 		rawPosts := flattenBuzzingFeed(buzzingFeed, time.Now())
 		profile := loadUserProfile(email)
 		feedback := loadBuzzingFeedbackMap(email)
@@ -568,6 +569,7 @@ func ServerRouter() *gin.Engine {
 			"Posts":         posts,
 			"Sources":       sources,
 			"ItemCount":     len(posts),
+			"Loading":       loading,
 			"LastFetchTime": globalBuzzingFeedUpdatedAt.Unix(),
 		})
 	})
