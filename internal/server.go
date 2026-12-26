@@ -422,7 +422,15 @@ func ServerRouter() *gin.Engine {
 			return
 		}
 
-		err := toggleFavorite(uid, email)
+		var err error
+		switch c.PostForm("favorite") {
+		case "1", "true":
+			err = setFavorite(uid, email, true)
+		case "0", "false":
+			err = setFavorite(uid, email, false)
+		default:
+			err = toggleFavorite(uid, email)
+		}
 		if err != nil {
 			c.String(http.StatusInternalServerError, err.Error())
 			return

@@ -497,9 +497,17 @@
       }
     }
 
+    // Send the state the user asked for and paint only the latest reply, so a
+    // double click or "f f" always ends where the click count says.
+    var favSeq = {};
     function toggleFav(r, quiet) {
       var uid = r.getAttribute("data-uid");
-      post("/article/" + encodeURIComponent(uid) + "/favorite", {}).then(function (res) {
+      var want = r.getAttribute("data-fav") !== "1";
+      var seq = (favSeq[uid] || 0) + 1;
+      favSeq[uid] = seq;
+      r.setAttribute("data-fav", want ? "1" : "0");
+      post("/article/" + encodeURIComponent(uid) + "/favorite", { favorite: want ? 1 : 0 }).then(function (res) {
+        if (favSeq[uid] !== seq) return;
         var on = !!res.favorite;
         r.setAttribute("data-fav", on ? "1" : "0");
         paintFavBtn($("[data-act=fav]", r), on);
@@ -509,7 +517,10 @@
         }
         refresh();
         if (!quiet) toast(on ? "Starred" : "Removed from Starred", function () { toggleFav(r, true); });
-      }).catch(fail);
+      }).catch(function (err) {
+        if (favSeq[uid] === seq) r.setAttribute("data-fav", want ? "0" : "1");
+        fail(err);
+      });
     }
 
     list.addEventListener("click", function (e) {
@@ -691,11 +702,19 @@
         p.setAttribute("stroke", on ? "none" : "currentColor");
       }
     };
+    var readerFavSeq = 0;
     var flipFav = function (quiet) {
-      post("/article/" + encodeURIComponent(favBtn.getAttribute("data-reader-fav")) + "/favorite", {}).then(function (res) {
+      var want = !favBtn.classList.contains("active");
+      var seq = ++readerFavSeq;
+      setFav(want);
+      post("/article/" + encodeURIComponent(favBtn.getAttribute("data-reader-fav")) + "/favorite", { favorite: want ? 1 : 0 }).then(function (res) {
+        if (seq !== readerFavSeq) return;
         setFav(!!res.favorite);
         if (!quiet) toast(res.favorite ? "Starred" : "Removed from Starred", function () { flipFav(true); });
-      }).catch(fail);
+      }).catch(function (err) {
+        if (seq === readerFavSeq) setFav(!want);
+        fail(err);
+      });
     };
     if (favBtn) favBtn.addEventListener("click", function (e) { e.preventDefault(); flipFav(false); });
     keyHandlers.push(function (e) {

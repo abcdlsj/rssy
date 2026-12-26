@@ -512,6 +512,25 @@ func deleteArticle(uid, email string) error {
 	return nil
 }
 
+// setFavorite stores an explicit value. The web UI sends the state the user
+// asked for, so two quick clicks cannot both read "off" and both write "on".
+func setFavorite(uid, email string, favorite bool) error {
+	res := globalDB.Model(&Article{}).Where("uid = ? AND email = ?", uid, email).Update("favorite", favorite)
+	if res.Error != nil {
+		return fmt.Errorf("could not update favorite status: %v", res.Error)
+	}
+	if res.RowsAffected == 0 && !articleExists(uid, email) {
+		return fmt.Errorf("could not find article: %s", uid)
+	}
+	return nil
+}
+
+func articleExists(uid, email string) bool {
+	var count int64
+	globalDB.Model(&Article{}).Where("uid = ? AND email = ?", uid, email).Count(&count)
+	return count > 0
+}
+
 func toggleFavorite(uid, email string) error {
 	var article Article
 	err := globalDB.Where("uid = ? AND email = ?", uid, email).First(&article).Error
